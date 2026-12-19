@@ -58,7 +58,7 @@ def test_generator_fails_when_a_spec_operation_has_no_method(tmp_path):
     f = tmp_path / "openapi.json"
     f.write_text(json.dumps(spec))
     gen = ROOT / "scripts" / "generate.py"
-    # Run a copy of the generator against a scratch tree so the real finn/_generated and spec/ are untouched.
+    # Run a copy of the generator against a scratch tree so the real allgas/_generated and spec/ are untouched.
     work = tmp_path / "repo"
     (work / "scripts").mkdir(parents=True)
     (work / "spec").mkdir()

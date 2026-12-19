@@ -12,13 +12,13 @@ from urllib.parse import urlsplit
 import pytest
 from helpers import async_client, body_of, client, json_
 
-from finn import PendingApproval
+from allgas import PendingApproval
 
 ROOT = Path(__file__).resolve().parent.parent
 
 
 def _load_generator() -> Any:
-    spec = importlib.util.spec_from_file_location("finn_generate_g4", ROOT / "scripts" / "generate.py")
+    spec = importlib.util.spec_from_file_location("sdk_generate_g4", ROOT / "scripts" / "generate.py")
     mod = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
     spec.loader.exec_module(mod)
@@ -60,8 +60,8 @@ def _args(op: Any, rename: Dict[str, str]) -> Tuple[List[Any], Dict[str, Any], s
     return args, kwargs, path
 
 
-def _resolve(finn: Any, trail: Tuple[str, ...]) -> Any:
-    obj = finn
+def _resolve(sdk: Any, trail: Tuple[str, ...]) -> Any:
+    obj = sdk
     for attr in trail:
         obj = getattr(obj, attr)
     return obj
@@ -77,63 +77,63 @@ def test_the_sdk_has_a_method_for_every_operation_in_the_spec():
 def test_each_method_sends_its_operation(trail, entry):
     op = OPS[entry["op"]]
     args, kwargs, path = _args(op, entry.get("rename", {}))
-    finn, calls, _ = client([json_(200, {"ok": True})])
-    _resolve(finn, trail)(*args, **kwargs)
+    sdk, calls, _ = client([json_(200, {"ok": True})])
+    _resolve(sdk, trail)(*args, **kwargs)
     assert calls[0].method == op.method.upper()
-    assert urlsplit(str(calls[0].url)).path == "/v1" + path
+    assert urlsplit(str(calls[0].url)).path == "/api/v1" + path
 
-    afinn, acalls, _ = async_client([json_(200, {"ok": True})])
-    asyncio.run(_resolve(afinn, trail)(*args, **kwargs))
+    asdk, acalls, _ = async_client([json_(200, {"ok": True})])
+    asyncio.run(_resolve(asdk, trail)(*args, **kwargs))
     assert acalls[0].method == op.method.upper()
-    assert urlsplit(str(acalls[0].url)).path == "/v1" + path
+    assert urlsplit(str(acalls[0].url)).path == "/api/v1" + path
 
 
 def test_crm_record_writes_send_the_body_and_honour_idempotency_keys():
-    finn, calls, _ = client([json_(201, {"id": "r1"})])
-    out = finn.crm.add_note("r1", {"body": "Called back"}, idempotency_key="k-1")
+    sdk, calls, _ = client([json_(201, {"id": "r1"})])
+    out = sdk.crm.add_note("r1", {"body": "Called back"}, idempotency_key="k-1")
     assert out == {"id": "r1"}
     assert body_of(calls[0]) == {"body": "Called back"}
     assert calls[0].headers["idempotency-key"] == "k-1"
 
 
 def test_held_crm_writes_answer_a_pending_approval():
-    held = {"status": "pending_approval", "approval_id": "h1", "approve_url": "https://app.allgasnobrakes.ai/a/h1"}
-    finn, calls, _ = client([json_(202, held)])
-    out = finn.crm.move_record_stage("r1", {"stage": "won"})
+    held = {"status": "pending_approval", "approval_id": "h1", "approve_url": "https://www.allgas.ai/a/h1"}
+    sdk, calls, _ = client([json_(202, held)])
+    out = sdk.crm.move_record_stage("r1", {"stage": "won"})
     assert isinstance(out, PendingApproval)
     assert out.approval_id == "h1"
-    assert urlsplit(str(calls[0].url)).path == "/v1/crm/records/r1/stage_moves"
+    assert urlsplit(str(calls[0].url)).path == "/api/v1/crm/records/r1/stage_moves"
 
 
 def test_cursor_pagination_on_new_lists():
-    finn, calls, _ = client([
+    sdk, calls, _ = client([
         json_(200, {"data": [{"id": "w1"}], "next_cursor": "c2", "has_more": True}),
         json_(200, {"data": [{"id": "w2"}], "next_cursor": None, "has_more": False}),
     ])
-    assert [e["id"] for e in finn.webhooks.list_all_endpoints(limit=1)] == ["w1", "w2"]
+    assert [e["id"] for e in sdk.webhooks.list_all_endpoints(limit=1)] == ["w1", "w2"]
     assert "cursor=c2" in str(calls[1].url)
 
 
 def test_org_header_comes_from_the_org_option_not_a_method_argument():
-    finn, calls, _ = client([json_(200, {"data": []})], org="org-a")
-    finn.assistants.get_flow("f1", org="org-b")
+    sdk, calls, _ = client([json_(200, {"data": []})], org="org-a")
+    sdk.assistants.get_flow("f1", org="org-b")
     assert calls[0].headers["x-org-id"] == "org-b"
     for _, entry in METHODS:
-        for name in ("finn_org", "finn_version", "x_org_id", "api_version"):
+        for name in ("x_org_id", "api_version"):
             assert name not in str(OPS[entry["op"]].headers)
 
 
 def test_sales_is_marked_experimental():
-    finn, _, _ = client([json_(200, {})])
-    assert finn.sales.experimental is True
-    assert "Experimental" in (type(finn.sales).__doc__ or "")
-    assert "Experimental" in (finn.sales.run_play.__doc__ or "")
-    assert not getattr(finn.crm, "experimental", False)
+    sdk, _, _ = client([json_(200, {})])
+    assert sdk.sales.experimental is True
+    assert "Experimental" in (type(sdk.sales).__doc__ or "")
+    assert "Experimental" in (sdk.sales.run_play.__doc__ or "")
+    assert not getattr(sdk.crm, "experimental", False)
 
 
 def test_generated_names_mirror_the_typescript_sdk():
-    # Same names as finn-sdk-ts (scripts/generate.mjs), in snake_case.
-    from finn._generated import OPERATIONS
+    # Same names as sdk-ts (scripts/generate.mjs), in snake_case.
+    from allgas._generated import OPERATIONS
 
     assert OPERATIONS["getAssistantFlow"] == ("get", "/assistants/{assistant_id}/flow", "assistants.get_flow", False)
     assert OPERATIONS["searchCrmRecords"][2] == "crm.search_records"
@@ -143,8 +143,8 @@ def test_generated_names_mirror_the_typescript_sdk():
     assert OPERATIONS["runSalesPlay"] == ("post", "/sales/plays/{slug}/run", "sales.run_play", True)
     assert OPERATIONS["createCall"][2] == "calls.create"  # hand-written names are kept
     assert len(OPERATIONS) == 166
-    assert OPERATIONS["addDeploymentContacts"][2] == "deployments.add_contacts"  # R4b D1, same as finn-sdk-ts
-    # Rolling out (flag-gated, from open backend PRs); same names as finn-sdk-ts.
+    assert OPERATIONS["addDeploymentContacts"][2] == "deployments.add_contacts"  # R4b D1, same as sdk-ts
+    # Rolling out (flag-gated, from open backend PRs); same names as sdk-ts.
     assert OPERATIONS["testWebhookEndpoint"][2] == "webhooks.test_endpoint"
     assert OPERATIONS["redeliverWebhookDelivery"][2] == "webhooks.redeliver_delivery"
     assert OPERATIONS["rotateWebhookEndpointSecret"][2] == "webhooks.rotate_endpoint_secret"
@@ -163,16 +163,16 @@ def test_generated_names_mirror_the_typescript_sdk():
 
 
 def test_strip_noun_removes_whole_words_only():
-    assert GEN.strip_noun("getFinnFlow", ["Finn"]) == "getFlow"
+    assert GEN.strip_noun("getAgentFlow", ["Agent"]) == "getFlow"
     assert GEN.strip_noun("askCrm", ["Crm"]) == "ask"
-    assert GEN.strip_noun("duplicateFinn", ["Finn"]) == "duplicate"
-    assert GEN.strip_noun("getFinnsX", ["Finn"]) == "getFinnsX"
+    assert GEN.strip_noun("duplicateAgent", ["Agent"]) == "duplicate"
+    assert GEN.strip_noun("getAgentsX", ["Agent"]) == "getAgentsX"
 
 
 def test_readme_coverage_is_current():
     readme = (ROOT / "README.md").read_text("utf-8")
     assert "The SDK covers **166 of 166** operations" in readme
-    assert "| `finn.sales` (experimental) |" in readme
+    assert "| `client.sales` (experimental) |" in readme
 
 
 def test_method_names_are_snake_case():

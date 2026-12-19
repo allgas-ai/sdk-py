@@ -40,7 +40,7 @@ class Error(V1Error, total=False):
 
 
 class _CreateCallRequestRequired(TypedDict):
-    finn_id: str
+    agent_id: str
     to_number: str
 
 
@@ -52,13 +52,13 @@ class CreateCallRequest(_CreateCallRequestRequired, total=False):
 
 class CallCreated(TypedDict):
     call_uuid: str
-    finn_id: str
+    agent_id: str
     to_number: str
     status: Literal['initiated']
 
 
 class CallAnalysisAnswer(TypedDict):
-    "One answer from post-call analysis. The questions are the Finn's `post_call_analysis` configuration."
+    "One answer from post-call analysis. The questions are the the agent's `post_call_analysis` configuration."
     question_name: str
     question_type: str
     answer: Optional[str]
@@ -70,7 +70,7 @@ class CallAnalysisAnswer(TypedDict):
 class CallResult(TypedDict):
     "The record of a call."
     call_uuid: str
-    finn_id: Optional[str]
+    agent_id: Optional[str]
     deployment_id: Optional[str]
     status: Optional[str]
     disconnect_reason: Optional[str]
@@ -131,97 +131,6 @@ class HandoffNumber(TypedDict):
     phone_number: str
 
 
-class _PostCallAnalysisQuestionRequired(TypedDict):
-    id: float
-    name: str
-    type: Literal['Yes/No', 'Selector', 'Number', 'Text']
-    description: str
-
-
-class PostCallAnalysisQuestion(_PostCallAnalysisQuestionRequired, total=False):
-    choices: List[str]
-    formatExamples: List[str]
-
-
-class _CanvasWorkflowNodesItemTransitionsItemRequired(TypedDict):
-    to: str
-
-
-class CanvasWorkflowNodesItemTransitionsItem(_CanvasWorkflowNodesItemTransitionsItemRequired, total=False):
-    when: Optional[str]
-
-
-class _CanvasWorkflowNodesItemRequired(TypedDict):
-    id: str
-    type: Literal['llm', 'tool']
-
-
-class CanvasWorkflowNodesItem(_CanvasWorkflowNodesItemRequired, total=False):
-    prompt: str
-    tools: List[str]
-    tool: str
-    steer_back: Optional[str]
-    transitions: List[CanvasWorkflowNodesItemTransitionsItem]
-
-
-class _CanvasWorkflowToolsValueRequired(TypedDict):
-    builtin: bool
-
-
-class CanvasWorkflowToolsValue(_CanvasWorkflowToolsValueRequired, total=False):
-    ack: Optional[str]
-    filler: Optional[str]
-    config: Dict[str, Any]
-
-
-class _CanvasWorkflowRequired(TypedDict):
-    nodes: List[CanvasWorkflowNodesItem]
-
-
-class CanvasWorkflow(_CanvasWorkflowRequired, total=False):
-    "The call flow in the shape the dashboard canvas saves. Every tool a step uses must be defined in `tools`. Built-in tools use their canonical name with `builtin: true`: `end_call`, `call_transfer_to_human` (`config.call_transfer_number`, E.164, required), `check_calendar_slot_availability` and `book_calendar_slot` (`config.api_key` and numeric `config.event_type_id` required, optional `config.timezone`), `press_digit`."
-    entry_node: str
-    tools: Dict[str, CanvasWorkflowToolsValue]
-    settings: Dict[str, Any]
-    version: str
-    max_repeats: int
-
-
-class CallFlow(TypedDict):
-    enabled: bool
-    canvas_workflow: CanvasWorkflow
-
-
-class _AssistantRequired(TypedDict):
-    id: str
-    name: str
-    status: str
-    voice: Optional[str]
-    language: Optional[str]
-    language_group: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[int]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[int]
-    handoff_number: Any
-    post_call_analysis: List[PostCallAnalysisQuestion]
-    call_flow: Any
-    created_at: str
-    updated_at: str
-
-
-class Assistant(_AssistantRequired, total=False):
-    "A voice agent. List, retrieve, create and update all return this full object."
-    channel: Literal['voice', 'chat']
-
-
 class HandoffNumberInput(TypedDict):
     "Transfer number. `null` clears it."
     country_code: str
@@ -240,67 +149,20 @@ class PostCallAnalysisQuestionInput(_PostCallAnalysisQuestionInputRequired, tota
     id: float
 
 
-class _CallFlowInputRequired(TypedDict):
-    canvas_workflow: CanvasWorkflow
-
-
-class CallFlowInput(_CallFlowInputRequired, total=False):
-    "A `canvas_workflow` with no `nodes` removes the call flow, as `null` does."
-    enabled: bool
-
-
-class _CreateAssistantRequestRequired(TypedDict):
+class _PostCallAnalysisQuestionRequired(TypedDict):
+    id: float
     name: str
-    voice: str
+    type: Literal['Yes/No', 'Selector', 'Number', 'Text']
+    description: str
 
 
-class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
-    "Only these fields are accepted; any other field returns `400 invalid_request`. Strings are trimmed."
-    language: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
-    handoff_number: Any
-    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
-    call_flow: Any
-
-
-class UpdateAssistantRequest(TypedDict, total=False):
-    "Send only the fields to change, at least one. Fields you don't send keep their values, including dashboard settings the API doesn't expose. `null` clears a field, except `name` and `voice`. On the text fields an empty string also clears the value. Any other field returns `400 invalid_request`."
-    name: str
-    voice: str
-    language: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
-    handoff_number: Any
-    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
-    call_flow: Any
-
-
-class DeletedAssistant(TypedDict):
-    id: str
-    deleted: Literal[True]
+class PostCallAnalysisQuestion(_PostCallAnalysisQuestionRequired, total=False):
+    choices: List[str]
+    formatExamples: List[str]
 
 
 class Voice(TypedDict):
-    "A voice your organization can give a Finn."
+    "A voice your organization can give an agent."
     voice_id: str
     name: Optional[str]
     description: str
@@ -318,7 +180,7 @@ class PhoneNumberCapabilities(TypedDict):
 
 
 class PhoneNumberAllocation(TypedDict):
-    finn_id: str
+    agent_id: str
     call_type: Optional[str]
 
 
@@ -438,8 +300,8 @@ class _DeploymentRequired(TypedDict):
 
 
 class Deployment(_DeploymentRequired, total=False):
-    "A Finn put to work on a phone number: outbound (dials an audience) or inbound (answers calls)."
-    finn_id: Optional[str]
+    "An agent put to work on a phone number: outbound (dials an audience) or inbound (answers calls)."
+    agent_id: Optional[str]
     audience_id: Optional[str]
     phone_number_id: Optional[str]
     call_type: Optional[str]
@@ -468,7 +330,7 @@ class CreateOutboundDeploymentRequestSchedule(_CreateOutboundDeploymentRequestSc
 
 
 class _CreateOutboundDeploymentRequestRequired(TypedDict):
-    finn_id: str
+    agent_id: str
     phone_number_id: str
     audience_id: str
 
@@ -481,7 +343,7 @@ class CreateOutboundDeploymentRequest(_CreateOutboundDeploymentRequestRequired, 
 
 
 class _CreateInboundDeploymentRequestRequired(TypedDict):
-    finn_id: str
+    agent_id: str
     phone_number_id: str
 
 
@@ -496,7 +358,7 @@ class StoppedDeployment(TypedDict):
 
 class StoppedInboundDeployment(TypedDict):
     id: str
-    finn_id: str
+    agent_id: str
     status: Literal['stopped']
 
 
@@ -535,7 +397,7 @@ class _CallSummaryRequired(TypedDict):
 
 class CallSummary(_CallSummaryRequired, total=False):
     "A call as it appears in `GET /calls`. The same fields `GET /calls/{call_uuid}` returns, without the per-call extras."
-    finn_id: Optional[str]
+    agent_id: Optional[str]
     deployment_id: Optional[str]
     status: Optional[str]
     disconnect_reason: Optional[str]
@@ -592,24 +454,62 @@ class DeploymentAnalytics(TypedDict, total=False):
     last_call_at: Optional[str]
 
 
-class AssistantPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
-    answer: Optional[str]
-    count: int
+class _CanvasWorkflowNodesItemTransitionsItemRequired(TypedDict):
+    to: str
 
 
-class AssistantPostCallAnalysisQuestionsItem(TypedDict, total=False):
-    question_name: str
-    question_type: Optional[str]
-    total_answers: int
-    needs_review: int
-    answers: List[AssistantPostCallAnalysisQuestionsItemAnswersItem]
+class CanvasWorkflowNodesItemTransitionsItem(_CanvasWorkflowNodesItemTransitionsItemRequired, total=False):
+    when: Optional[str]
 
 
-class AssistantPostCallAnalysis(TypedDict, total=False):
-    "A Finn's post-call answers aggregated across its calls."
-    finn_id: str
-    calls_analyzed: int
-    questions: List[AssistantPostCallAnalysisQuestionsItem]
+class _CanvasWorkflowNodesItemRequired(TypedDict):
+    id: str
+    type: Literal['llm', 'tool']
+
+
+class CanvasWorkflowNodesItem(_CanvasWorkflowNodesItemRequired, total=False):
+    prompt: str
+    tools: List[str]
+    tool: str
+    steer_back: Optional[str]
+    transitions: List[CanvasWorkflowNodesItemTransitionsItem]
+
+
+class _CanvasWorkflowToolsValueRequired(TypedDict):
+    builtin: bool
+
+
+class CanvasWorkflowToolsValue(_CanvasWorkflowToolsValueRequired, total=False):
+    ack: Optional[str]
+    filler: Optional[str]
+    config: Dict[str, Any]
+
+
+class _CanvasWorkflowRequired(TypedDict):
+    nodes: List[CanvasWorkflowNodesItem]
+
+
+class CanvasWorkflow(_CanvasWorkflowRequired, total=False):
+    "The call flow in the shape the dashboard canvas saves. Every tool a step uses must be defined in `tools`. Built-in tools use their canonical name with `builtin: true`: `end_call`, `call_transfer_to_human` (`config.call_transfer_number`, E.164, required), `check_calendar_slot_availability` and `book_calendar_slot` (`config.api_key` and numeric `config.event_type_id` required, optional `config.timezone`), `press_digit`."
+    entry_node: str
+    tools: Dict[str, CanvasWorkflowToolsValue]
+    settings: Dict[str, Any]
+    version: str
+    max_repeats: int
+
+
+class CallFlow(TypedDict):
+    enabled: bool
+    canvas_workflow: CanvasWorkflow
+
+
+class _CallFlowInputRequired(TypedDict):
+    canvas_workflow: CanvasWorkflow
+
+
+class CallFlowInput(_CallFlowInputRequired, total=False):
+    "A `canvas_workflow` with no `nodes` removes the call flow, as `null` does."
+    enabled: bool
 
 
 class KnowledgeBaseDocument(TypedDict):
@@ -628,7 +528,7 @@ class DoNotCallEntry(TypedDict):
 
 
 class OperatorError(V1Error, total=False):
-    "Deprecated alias of `V1Error`. Errors from Finn Operator (cases and approvals) have the `V1Error` shape too; Operator's own `{ code, message, details }` is rewritten (its `details` become `fields` context entries)."
+    "Deprecated alias of `V1Error`. Errors from Operator (cases and approvals) have the `V1Error` shape too; Operator's own `{ code, message, details }` is rewritten (its `details` become `fields` context entries)."
 
 
 class _RedactedValueRequired(TypedDict):
@@ -723,7 +623,7 @@ class CreateRecordRequest(_CreateRecordRequestRequired, total=False):
 
 
 class UpdateRecordRequest(TypedDict, total=False):
-    "Only these keys. Any other key (owner, links, notes...) returns `400 unsupported_field`: those are edits made in Finn."
+    "Only these keys. Any other key (owner, links, notes...) returns `400 unsupported_field`: those are edits made in allgas."
     name: str
     tags: List[str]
     custom_fields: Dict[str, Any]
@@ -989,7 +889,7 @@ class CaseCreatedEventData(TypedDict):
 
 
 class CaseCreatedEvent(TypedDict):
-    "A Finn Operator case opened."
+    "A Operator case opened."
     event: Literal['case.created']
     event_id: str
     created_at: str
@@ -1020,7 +920,7 @@ class CaseCompletedEventData(TypedDict):
 
 
 class CaseCompletedEvent(TypedDict):
-    "A Finn Operator case reached a final status."
+    "A Operator case reached a final status."
     event: Literal['case.completed']
     event_id: str
     created_at: str
@@ -1052,7 +952,7 @@ class ApprovalRequestedEventData(TypedDict):
 
 
 class ApprovalRequestedEvent(TypedDict):
-    "A Finn Operator case asked for an approval. Sent once per approval."
+    "A Operator case asked for an approval. Sent once per approval."
     event: Literal['approval.requested']
     event_id: str
     created_at: str
@@ -1110,7 +1010,7 @@ class ChatList(TypedDict):
 
 
 class WebhookEndpoint(TypedDict):
-    "Where Finn sends the events it lists. The signing secret is never returned here: only `POST /webhook_endpoints` returns it, once."
+    "Where allgas sends the events it lists. The signing secret is never returned here: only `POST /webhook_endpoints` returns it, once."
     id: str
     object: Literal['webhook_endpoint']
     url: str
@@ -1433,125 +1333,6 @@ class ApiKeyInfoList(TypedDict):
     has_more: bool
 
 
-class AssistantSummary(TypedDict, total=False):
-    id: str
-    name: Optional[str]
-    status: Optional[str]
-
-
-class AssistantFlowSummaryNodesItem(TypedDict, total=False):
-    id: str
-    type: Optional[str]
-    label: Optional[str]
-
-
-AssistantFlowSummaryEdgesItem = TypedDict('AssistantFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
-
-
-class AssistantFlowSummary(TypedDict, total=False):
-    "The call flow canvas, summarized. It runs instead of the prompt only when `enabled` is true."
-    enabled: bool
-    nodes: List[AssistantFlowSummaryNodesItem]
-    edges: List[AssistantFlowSummaryEdgesItem]
-    updated_at: Optional[str]
-
-
-class AssistantFlow(TypedDict, total=False):
-    finn: AssistantSummary
-    flow: AssistantFlowSummary
-
-
-class AssistantHandbookPersonality(TypedDict, total=False):
-    defaultToneEnabled: bool
-    defaultTone: Literal['professional', 'professional_conversational']
-    naturalFillerWords: bool
-    highEmpathy: bool
-
-
-class AssistantHandbookAccuracy(TypedDict, total=False):
-    echoVerification: bool
-    natoPhonetic: bool
-    speechNormalization: bool
-    smartMatching: bool
-
-
-class AssistantHandbookTrustSafety(TypedDict, total=False):
-    aiDisclosure: bool
-    scopeBoundaries: bool
-
-
-class AssistantHandbook(TypedDict, total=False):
-    "Agent handbook switches. The prompt text each one adds is Finn's own."
-    personality: AssistantHandbookPersonality
-    accuracy: AssistantHandbookAccuracy
-    trustSafety: AssistantHandbookTrustSafety
-
-
-class AssistantSettingsKnowledgeItem(TypedDict, total=False):
-    name: str
-    type: Optional[str]
-    added: Optional[str]
-
-
-class AssistantSettings(TypedDict, total=False):
-    finn: AssistantSummary
-    handbook: AssistantHandbook
-    handbook_saved: bool
-    speech_settings: Optional[Dict[str, Any]]
-    flow: AssistantFlowSummary
-    task_settings: Dict[str, Any]
-    knowledge: List[AssistantSettingsKnowledgeItem]
-
-
-class AssistantVariableUse(TypedDict, total=False):
-    name: str
-    found_in: List[str]
-
-
-class AssistantVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
-    name: str
-    type: Optional[str]
-    description: Optional[str]
-    choices: List[str]
-
-
-class AssistantVariablesVariables(TypedDict, total=False):
-    placeholders: List[AssistantVariableUse]
-    dynamic_variables: List[AssistantVariableUse]
-    mapping: Dict[str, str]
-    mapping_enabled: bool
-    post_call_fields: List[AssistantVariablesVariablesPostCallFieldsItem]
-
-
-class AssistantVariables(TypedDict, total=False):
-    finn: AssistantSummary
-    variables: AssistantVariablesVariables
-
-
-class _UpdateAssistantVariablesRequestPostCallFieldsItemRequired(TypedDict):
-    name: str
-    type: Literal['Text', 'Selector', 'Yes/No', 'Number']
-
-
-class UpdateAssistantVariablesRequestPostCallFieldsItem(_UpdateAssistantVariablesRequestPostCallFieldsItemRequired, total=False):
-    description: str
-    choices: List[str]
-
-
-class UpdateAssistantVariablesRequest(TypedDict, total=False):
-    set_mapping: Dict[str, str]
-    remove_mapping: List[str]
-    mapping_enabled: bool
-    post_call_fields: List[UpdateAssistantVariablesRequestPostCallFieldsItem]
-
-
-class AssistantShareLink(TypedDict, total=False):
-    url: str
-    enabled: bool
-    expires_at: Optional[str]
-    created: bool
-
-
 class PendingApproval(TypedDict):
     "The answer to a write held for a person to approve (`202`)."
     status: Literal['pending_approval']
@@ -1667,6 +1448,225 @@ class WebhookTestResult(TypedDict):
 class WebhookEndpointRotated(WebhookEndpoint):
     secret: Optional[str]
     previous_secret_expires_at: str
+
+
+class AssistantShareLink(TypedDict, total=False):
+    url: str
+    enabled: bool
+    expires_at: Optional[str]
+    created: bool
+
+
+class _AssistantRequired(TypedDict):
+    id: str
+    name: str
+    status: str
+    voice: Optional[str]
+    language: Optional[str]
+    language_group: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[int]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[int]
+    handoff_number: Any
+    post_call_analysis: List[PostCallAnalysisQuestion]
+    call_flow: Any
+    created_at: str
+    updated_at: str
+
+
+class Assistant(_AssistantRequired, total=False):
+    "A voice agent. List, retrieve, create and update all return this full object."
+    channel: Literal['voice', 'chat']
+
+
+class UpdateAssistantRequest(TypedDict, total=False):
+    "Send only the fields to change, at least one. Fields you don't send keep their values, including dashboard settings the API doesn't expose. `null` clears a field, except `name` and `voice`. On the text fields an empty string also clears the value. Any other field returns `400 invalid_request`."
+    name: str
+    voice: str
+    language: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
+    handoff_number: Any
+    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
+    call_flow: Any
+
+
+class AssistantSummary(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+    status: Optional[str]
+
+
+class AssistantHandbookPersonality(TypedDict, total=False):
+    defaultToneEnabled: bool
+    defaultTone: Literal['professional', 'professional_conversational']
+    naturalFillerWords: bool
+    highEmpathy: bool
+
+
+class AssistantHandbookAccuracy(TypedDict, total=False):
+    echoVerification: bool
+    natoPhonetic: bool
+    speechNormalization: bool
+    smartMatching: bool
+
+
+class AssistantHandbookTrustSafety(TypedDict, total=False):
+    aiDisclosure: bool
+    scopeBoundaries: bool
+
+
+class AssistantHandbook(TypedDict, total=False):
+    "Agent handbook switches. The prompt text each one adds is the agent's own."
+    personality: AssistantHandbookPersonality
+    accuracy: AssistantHandbookAccuracy
+    trustSafety: AssistantHandbookTrustSafety
+
+
+class AssistantVariableUse(TypedDict, total=False):
+    name: str
+    found_in: List[str]
+
+
+class AssistantVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
+    name: str
+    type: Optional[str]
+    description: Optional[str]
+    choices: List[str]
+
+
+class AssistantVariablesVariables(TypedDict, total=False):
+    placeholders: List[AssistantVariableUse]
+    dynamic_variables: List[AssistantVariableUse]
+    mapping: Dict[str, str]
+    mapping_enabled: bool
+    post_call_fields: List[AssistantVariablesVariablesPostCallFieldsItem]
+
+
+class AssistantVariables(TypedDict, total=False):
+    agent: AssistantSummary
+    variables: AssistantVariablesVariables
+
+
+class _UpdateAssistantVariablesRequestPostCallFieldsItemRequired(TypedDict):
+    name: str
+    type: Literal['Text', 'Selector', 'Yes/No', 'Number']
+
+
+class UpdateAssistantVariablesRequestPostCallFieldsItem(_UpdateAssistantVariablesRequestPostCallFieldsItemRequired, total=False):
+    description: str
+    choices: List[str]
+
+
+class UpdateAssistantVariablesRequest(TypedDict, total=False):
+    set_mapping: Dict[str, str]
+    remove_mapping: List[str]
+    mapping_enabled: bool
+    post_call_fields: List[UpdateAssistantVariablesRequestPostCallFieldsItem]
+
+
+class AssistantFlowSummaryNodesItem(TypedDict, total=False):
+    id: str
+    type: Optional[str]
+    label: Optional[str]
+
+
+AssistantFlowSummaryEdgesItem = TypedDict('AssistantFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
+
+
+class AssistantFlowSummary(TypedDict, total=False):
+    "The call flow canvas, summarized. It runs instead of the prompt only when `enabled` is true."
+    enabled: bool
+    nodes: List[AssistantFlowSummaryNodesItem]
+    edges: List[AssistantFlowSummaryEdgesItem]
+    updated_at: Optional[str]
+
+
+class AssistantSettingsKnowledgeItem(TypedDict, total=False):
+    name: str
+    type: Optional[str]
+    added: Optional[str]
+
+
+class AssistantSettings(TypedDict, total=False):
+    agent: AssistantSummary
+    handbook: AssistantHandbook
+    handbook_saved: bool
+    speech_settings: Optional[Dict[str, Any]]
+    flow: AssistantFlowSummary
+    task_settings: Dict[str, Any]
+    knowledge: List[AssistantSettingsKnowledgeItem]
+
+
+class AssistantFlow(TypedDict, total=False):
+    agent: AssistantSummary
+    flow: AssistantFlowSummary
+
+
+class AssistantPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
+    answer: Optional[str]
+    count: int
+
+
+class AssistantPostCallAnalysisQuestionsItem(TypedDict, total=False):
+    question_name: str
+    question_type: Optional[str]
+    total_answers: int
+    needs_review: int
+    answers: List[AssistantPostCallAnalysisQuestionsItemAnswersItem]
+
+
+class AssistantPostCallAnalysis(TypedDict, total=False):
+    "An agent's post-call answers aggregated across its calls."
+    agent_id: str
+    calls_analyzed: int
+    questions: List[AssistantPostCallAnalysisQuestionsItem]
+
+
+class DeletedAssistant(TypedDict):
+    id: str
+    deleted: Literal[True]
+
+
+class _CreateAssistantRequestRequired(TypedDict):
+    name: str
+    voice: str
+
+
+class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
+    "Only these fields are accepted; any other field returns `400 invalid_request`. Strings are trimmed."
+    language: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
+    handoff_number: Any
+    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
+    call_flow: Any
 
 
 class _CampaignContactInputRequired(TypedDict):
@@ -1816,7 +1816,7 @@ class UpdateAssistantHandbookBody(TypedDict):
 
 
 class UpdateAssistantHandbookResponseData(TypedDict, total=False):
-    finn: AssistantSummary
+    agent: AssistantSummary
     handbook: AssistantHandbook
     schema_version: int
 
@@ -1831,7 +1831,7 @@ class UpdateAssistantSpeechSettingsBody(TypedDict):
 
 
 class UpdateAssistantSpeechSettingsResponseData(TypedDict, total=False):
-    finn: AssistantSummary
+    agent: AssistantSummary
     speech_settings: Optional[Dict[str, Any]]
 
 
@@ -2451,18 +2451,3 @@ class TestChatAgentBody(_TestChatAgentBodyRequired, total=False):
     channel: str
     session: str
 
-
-Finn = Assistant
-CreateFinnRequest = CreateAssistantRequest
-UpdateFinnRequest = UpdateAssistantRequest
-DeletedFinn = DeletedAssistant
-FinnPostCallAnalysis = AssistantPostCallAnalysis
-FinnSummary = AssistantSummary
-FinnFlowSummary = AssistantFlowSummary
-FinnFlow = AssistantFlow
-FinnHandbook = AssistantHandbook
-FinnSettings = AssistantSettings
-FinnVariableUse = AssistantVariableUse
-FinnVariables = AssistantVariables
-UpdateFinnVariablesRequest = UpdateAssistantVariablesRequest
-FinnShareLink = AssistantShareLink

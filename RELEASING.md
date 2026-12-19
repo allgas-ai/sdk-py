@@ -1,18 +1,18 @@
-# Releasing allgasnobrakes
+# Releasing allgas-ai
 
-PyPI distribution: `allgasnobrakes` (was `hirefinn` up to 0.5.3). Import names: `agnb` (new) and `finn` (kept). Publishing runs only from `.github/workflows/release.yml`
+PyPI distribution: `allgas-ai`. Import name: `allgas`. Publishing runs only from `.github/workflows/release.yml`
 through PyPI Trusted Publishing (OIDC); there are no API tokens in this repo or its secrets.
 
 ## One-time setup (a person with the PyPI account does this)
 
 1. Sign in to https://pypi.org (turn on 2FA) with the account that will own the project.
 2. Account -> Publishing -> "Add a new pending publisher" -> GitHub:
-   - PyPI project name: `allgasnobrakes`
-   - Owner: `Hire-FinnAI`
-   - Repository name: `finn-sdk-py`
+   - PyPI project name: `allgas-ai`
+   - Owner: `allgas-ai`
+   - Repository name: `sdk-py`
    - Workflow name: `release.yml`
    - Environment name: `pypi`
-   Not done yet for `allgasnobrakes` (`hirefinn` was set up 2026-11-06). A pending publisher does NOT reserve the name: anyone can still register `allgasnobrakes`
+   Not done yet for `allgas-ai`. A pending publisher does NOT reserve the name: anyone can still register `allgas-ai`
    until the first publish creates the project, so publish soon (or upload once by hand) to hold it.
 3. GitHub -> repo Settings -> Environments -> `pypi`, deployments limited to tags `v*` (done 2026-11-06).
    Required reviewers are not available for a private repo on the current GitHub plan; until then, anyone
@@ -22,12 +22,12 @@ through PyPI Trusted Publishing (OIDC); there are no API tokens in this repo or 
 
 ## Each release
 
-1. On a branch, bump `finn/_version.py` and `version` in `pyproject.toml` (same value), merge to `main`.
+1. On a branch, bump `allgas/_version.py` and `version` in `pyproject.toml` (same value), merge to `main`.
 2. Optional dry run: Actions -> release -> Run workflow, tick `testpypi`. Check
-   `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ allgasnobrakes`.
+   `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ allgas-ai`.
 3. GitHub -> Releases -> Draft a new release, new tag `vX.Y.Z` on `main` (must equal the package version),
    publish it. The workflow tests, builds, runs `twine check`, then publishes through the `pypi` environment.
-4. Check https://pypi.org/p/allgasnobrakes and `pip install allgasnobrakes`.
+4. Check https://pypi.org/p/allgas-ai and `pip install allgas-ai`.
 
 A version cannot be re-uploaded to PyPI; to fix a bad release, bump the version and release again
 (you can yank the bad one on PyPI).

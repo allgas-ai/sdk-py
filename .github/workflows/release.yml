@@ -1,7 +1,7 @@
 # Builds the sdist + wheel and publishes them to PyPI with Trusted Publishing (OIDC).
 # No API tokens: PyPI trusts this repo + workflow file + the `pypi` environment (see RELEASING.md).
 #
-# - GitHub release published (tag vX.Y.Z matching finn/_version.py) -> build, test, publish to PyPI.
+# - GitHub release published (tag vX.Y.Z matching allgas/_version.py) -> build, test, publish to PyPI.
 # - Manual run (workflow_dispatch) -> build and test only; tick `testpypi` to also publish to TestPyPI.
 # Pushes, PRs and plain tag pushes never publish.
 name: release
@@ -32,7 +32,7 @@ jobs:
         env:
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          version=$(python -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('finn/_version.py').read()).group(1))")
+          version=$(python -c "import re; print(re.search(r'__version__ = \"([^\"]+)\"', open('allgas/_version.py').read()).group(1))")
           if [ "$TAG" != "v$version" ]; then
             echo "Release tag $TAG does not match package version v$version" >&2
             exit 1
@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/p/allgasnobrakes
+      url: https://pypi.org/p/allgas-ai
     permissions:
       id-token: write
     steps:
@@ -74,7 +74,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/p/allgasnobrakes
+      url: https://test.pypi.org/p/allgas-ai
     permissions:
       id-token: write
     steps:

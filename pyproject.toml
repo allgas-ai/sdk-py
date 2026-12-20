@@ -3,13 +3,13 @@ requires = ["hatchling>=1.18"]
 build-backend = "hatchling.build"
 
 [project]
-name = "allgasnobrakes"
-version = "0.7.1"
-description = "Python SDK for the All Gas No Brakes API"
+name = "allgas-ai"
+version = "1.0.0"
+description = "Python SDK for the allgas API"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.9"
-authors = [{ name = "All Gas No Brakes" }]
+authors = [{ name = "allgas" }]
 dependencies = ["httpx>=0.23,<1"]
 classifiers = [
   "Programming Language :: Python :: 3",
@@ -22,17 +22,19 @@ classifiers = [
 dev = ["pytest>=7", "mypy>=1.5"]
 
 [project.urls]
-Homepage = "https://www.allgasnobrakes.ai"
-Documentation = "https://www.allgasnobrakes.ai/docs"
+Homepage = "https://www.allgas.ai"
+Documentation = "https://www.allgas.ai/docs"
+Repository = "https://github.com/allgas-ai/sdk-py"
+Issues = "https://github.com/allgas-ai/sdk-py/issues"
 
 [tool.hatch.build.targets.wheel]
-packages = ["finn", "agnb"]
+packages = ["allgas"]
 
 [tool.hatch.build.targets.sdist]
-include = ["finn", "agnb", "spec", "scripts", "tests", "README.md", "LICENSE"]
+include = ["allgas", "spec", "scripts", "tests", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.mypy]
-files = ["finn", "agnb"]
+files = ["allgas"]

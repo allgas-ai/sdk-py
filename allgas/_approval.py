@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Optional, Union
 
-from ._errors import FinnApprovalTimeoutError
+from ._errors import AllgasApprovalTimeoutError
 
 if TYPE_CHECKING:
     from ._generated.schemas import Approval
@@ -25,7 +25,7 @@ class PendingApproval:
     """
 
     approval_id: str
-    #: The page in Finn where a person approves it.
+    #: The page in allgas where a person approves it.
     approve_url: Optional[str]
     expires_at: Optional[str] = None
     action: Optional[str] = None
@@ -90,7 +90,7 @@ class ApprovalWait:
         """Polls ``GET /approvals/{id}`` until the approval leaves pending / running / open, and returns it.
 
         For a held API request, ``status`` ends as ``succeeded``, ``failed``, ``declined`` or ``expired``, and
-        ``result`` holds the held request's own answer. Raises FinnApprovalTimeoutError after ``timeout`` seconds.
+        ``result`` holds the held request's own answer. Raises AllgasApprovalTimeoutError after ``timeout`` seconds.
         """
         do_sleep = sleep or time.sleep
         deadline = time.monotonic() + timeout
@@ -102,7 +102,7 @@ class ApprovalWait:
             if last is not None and last not in WAITING_STATUSES:
                 return approval
             if time.monotonic() + interval > deadline:
-                raise FinnApprovalTimeoutError(id, last)
+                raise AllgasApprovalTimeoutError(id, last)
             do_sleep(interval)
 
 
@@ -132,5 +132,5 @@ class AsyncApprovalWait:
             if last is not None and last not in WAITING_STATUSES:
                 return approval
             if time.monotonic() + interval > deadline:
-                raise FinnApprovalTimeoutError(id, last)
+                raise AllgasApprovalTimeoutError(id, last)
             await do_sleep(interval)

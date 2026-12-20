@@ -41,7 +41,7 @@ ApprovalHold = TypedDict(
 
 
 @dataclass
-class FinnResponse(Generic[T]):
+class AllgasResponse(Generic[T]):
     """A response together with its HTTP status and headers."""
 
     data: T

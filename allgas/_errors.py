@@ -1,6 +1,6 @@
 """Errors raised by the SDK.
 
-The API answers errors in one of three shapes, and FinnError reads all of them:
+The API answers errors in one of three shapes, and AllgasError reads all of them:
 
 - unified (newer endpoints: Agents, Chat, and errors raised by shared middleware on them):
   ``{"error": {"code", "message", "fields", "request_id", "doc_url"}}``
@@ -8,7 +8,7 @@ The API answers errors in one of three shapes, and FinnError reads all of them:
 - Operator pass-through (Cases, Approvals): ``{"code": "<code>", "message": "...", "details": ...}``
 
 Branch on ``code``, never on ``message``. Each HTTP status also has its own subclass (NotFoundError,
-RateLimitError, ...), so ``except finn.NotFoundError`` works too.
+RateLimitError, ...), so ``except allgas.NotFoundError`` works too.
 """
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ from typing import Any, Dict, List, Mapping, Optional, Type, cast
 from ._compat import TypedDict
 
 
-class FinnFieldError(TypedDict):
+class AllgasFieldError(TypedDict):
     """One per-field problem. ``field`` is a dotted path into the body or query, e.g. ``variables.first_name``."""
 
     field: str
@@ -45,42 +45,16 @@ _CODE_FOR_STATUS = {
 }
 
 
-#: Error codes the API renamed: old code -> its neutral successor. The new paths (``/assistants``, ...) answer the
-#: neutral code; the old paths answered the old one. ``FinnError.has_code`` matches either name.
-RENAMED_ERROR_CODES: Mapping[str, str] = MappingProxyType({
-    "finn_not_found": "assistant_not_found",
-    "finn_in_use": "assistant_in_use",
-    "finn_paused": "assistant_paused",
-    "finn_not_draft": "assistant_not_draft",
-    "finn_not_yours": "assistant_not_yours",
-    "invalid_finn_id": "invalid_assistant_id",
-    "invalid_finn_version": "invalid_api_version",
-})
-_LEGACY_FOR_NEUTRAL = {neutral: old for old, neutral in RENAMED_ERROR_CODES.items()}
-
-
-def neutral_error_code(code: str) -> str:
-    """The neutral name of an error code: ``finn_not_found`` -> ``assistant_not_found``; any other code as it is."""
-    return RENAMED_ERROR_CODES.get(code, code)
-
-
-def legacy_error_code(code: str) -> Optional[str]:
-    """The old name of a renamed error code (``assistant_not_found`` -> ``finn_not_found``); None if never renamed."""
-    if code in _LEGACY_FOR_NEUTRAL:
-        return _LEGACY_FOR_NEUTRAL[code]
-    return code if code in RENAMED_ERROR_CODES else None
-
-
 def code_for_status(status: int) -> str:
     """The code an error gets when the body does not name one (mirrors the backend's codeForStatus)."""
     return _CODE_FOR_STATUS.get(status, "internal_error" if status >= 500 else "invalid_request")
 
 
-class FinnSdkError(Exception):
+class AllgasSdkError(Exception):
     """Base class for every error the SDK raises."""
 
 
-class FinnError(FinnSdkError):
+class AllgasError(AllgasSdkError):
     """The API answered with a 4xx or 5xx status."""
 
     def __init__(
@@ -90,7 +64,7 @@ class FinnError(FinnSdkError):
         code: str,
         message: str,
         request_id: Optional[str] = None,
-        fields: Optional[List[FinnFieldError]] = None,
+        fields: Optional[List[AllgasFieldError]] = None,
         doc_url: Optional[str] = None,
         action_url: Optional[str] = None,
         required_scope: Optional[str] = None,
@@ -104,15 +78,12 @@ class FinnError(FinnSdkError):
         #: HTTP status.
         self.status = status
         #: Stable error code as the API sent it, e.g. ``invalid_request``, ``insufficient_scope``,
-        #: ``assistant_not_found`` (neutral names on the current paths).
+        #: ``agent_not_found``.
         self.code = code
-        #: The old name of a renamed code (``finn_not_found`` for ``assistant_not_found``, see RENAMED_ERROR_CODES),
-        #: else None. Prefer ``has_code()``.
-        self.legacy_code = legacy_error_code(code) if isinstance(code, str) else None
         #: Matches the ``X-Request-Id`` response header; quote it to support.
         self.request_id = request_id
         #: Per-field problems (unified shape only; ``[]`` otherwise).
-        self.fields: List[FinnFieldError] = list(fields or [])
+        self.fields: List[AllgasFieldError] = list(fields or [])
         #: Link to the error's documentation, when the API sent one.
         self.doc_url = doc_url
         #: Dashboard page that fixes the problem (``compliance_required``, ``insufficient_credits``, ...).
@@ -132,15 +103,14 @@ class FinnError(FinnSdkError):
         return f"{type(self).__name__}(status={self.status}, code={self.code!r}, message={self.message!r})"
 
     def has_code(self, code: str) -> bool:
-        """True when this error's code is ``code`` by its old or its neutral name: ``has_code("finn_not_found")`` and
-        ``has_code("assistant_not_found")`` both match either answer."""
-        return isinstance(self.code, str) and neutral_error_code(self.code) == neutral_error_code(code)
+        """True when this error's code is ``code``, e.g. ``has_code("agent_not_found")``."""
+        return self.code == code
 
     @classmethod
     def from_response(
         cls, status: int, headers: Mapping[str, str], body: Any, reason: str = ""
-    ) -> "FinnError":
-        """Builds the right FinnError subclass from a failed response and its already-read body."""
+    ) -> "AllgasError":
+        """Builds the right AllgasError subclass from a failed response and its already-read body."""
         header_request_id = _header(headers, "x-request-id")
         base: Dict[str, Any] = {
             "status": status,
@@ -160,7 +130,7 @@ class FinnError(FinnSdkError):
                 code=_str(e.get("code")) or code_for_status(status),
                 message=_str(e.get("message")) or _default_message(status, reason),
                 request_id=_str(e.get("request_id")) or header_request_id,
-                fields=[cast(FinnFieldError, f) for f in fields if isinstance(f, dict) and isinstance(f.get("field"), str)]
+                fields=[cast(AllgasFieldError, f) for f in fields if isinstance(f, dict) and isinstance(f.get("field"), str)]
                 if isinstance(fields, list)
                 else [],
                 doc_url=_str(e.get("doc_url")),
@@ -198,43 +168,43 @@ class FinnError(FinnSdkError):
         )
 
 
-class BadRequestError(FinnError):
+class BadRequestError(AllgasError):
     """400 / 422: the request is not valid (see ``fields``)."""
 
 
-class AuthenticationError(FinnError):
+class AuthenticationError(AllgasError):
     """401: missing, invalid or revoked API key or token."""
 
 
-class PaymentRequiredError(FinnError):
+class PaymentRequiredError(AllgasError):
     """402: not enough credits (``insufficient_credits``; see ``action_url``)."""
 
 
-class PermissionDeniedError(FinnError):
+class PermissionDeniedError(AllgasError):
     """403: the key lacks a scope (``required_scope``) or the action is not allowed."""
 
 
-class NotFoundError(FinnError):
+class NotFoundError(AllgasError):
     """404."""
 
 
-class ConflictError(FinnError):
+class ConflictError(AllgasError):
     """409: e.g. ``deployment_already_active``, ``idempotency_key_reused``."""
 
 
-class PayloadTooLargeError(FinnError):
+class PayloadTooLargeError(AllgasError):
     """413."""
 
 
-class RateLimitError(FinnError):
+class RateLimitError(AllgasError):
     """429: slow down; ``retry_after`` says for how long."""
 
 
-class InternalServerError(FinnError):
+class InternalServerError(AllgasError):
     """5xx."""
 
 
-_CLASS_FOR_STATUS: Dict[int, Type[FinnError]] = {
+_CLASS_FOR_STATUS: Dict[int, Type[AllgasError]] = {
     400: BadRequestError,
     401: AuthenticationError,
     402: PaymentRequiredError,
@@ -247,21 +217,21 @@ _CLASS_FOR_STATUS: Dict[int, Type[FinnError]] = {
 }
 
 
-def error_class_for_status(status: int) -> Type[FinnError]:
+def error_class_for_status(status: int) -> Type[AllgasError]:
     if status >= 500:
         return InternalServerError
-    return _CLASS_FOR_STATUS.get(status, FinnError)
+    return _CLASS_FOR_STATUS.get(status, AllgasError)
 
 
-class FinnConnectionError(FinnSdkError):
+class AllgasConnectionError(AllgasSdkError):
     """The request never got an HTTP answer (DNS, connection reset, TLS, ...). The cause is in ``__cause__``."""
 
 
-class FinnTimeoutError(FinnConnectionError):
+class AllgasTimeoutError(AllgasConnectionError):
     """An attempt took longer than ``timeout``."""
 
 
-class FinnApprovalTimeoutError(FinnSdkError):
+class AllgasApprovalTimeoutError(AllgasSdkError):
     """wait_for_approval gave up before the approval reached a final status."""
 
     def __init__(self, approval_id: str, last_status: Optional[str]) -> None:
@@ -302,16 +272,16 @@ def _header(headers: Mapping[str, str], name: str) -> Optional[str]:
     return value
 
 
-def _legacy_fields(v: Any, code: str, message: Optional[str]) -> List[FinnFieldError]:
+def _legacy_fields(v: Any, code: str, message: Optional[str]) -> List[AllgasFieldError]:
     # Legacy bodies list the offending fields by name (``fields: ['dob']``) or as field errors.
     if not isinstance(v, list):
         return []
-    out: List[FinnFieldError] = []
+    out: List[AllgasFieldError] = []
     for f in v:
         if isinstance(f, str):
             out.append({"field": f, "code": code, "message": message or code})
         elif isinstance(f, dict) and isinstance(f.get("field"), str):
-            out.append(cast(FinnFieldError, f))
+            out.append(cast(AllgasFieldError, f))
     return out
 
 
@@ -320,19 +290,4 @@ def _str(v: Any) -> Optional[str]:
 
 
 def _default_message(status: int, reason: str) -> str:
-    return f"Finn API request failed with status {status}{(' ' + reason) if reason else ''}."
-
-
-# Neutral names of the error classes: the same classes, so ``except`` and ``isinstance`` work with either name.
-#: The neutral name of ``FinnSdkError``.
-SdkError = FinnSdkError
-#: The neutral name of ``FinnError``.
-ApiError = FinnError
-#: The neutral name of ``FinnConnectionError``.
-ApiConnectionError = FinnConnectionError
-#: The neutral name of ``FinnTimeoutError``.
-ApiTimeoutError = FinnTimeoutError
-#: The neutral name of ``FinnApprovalTimeoutError``.
-ApprovalTimeoutError = FinnApprovalTimeoutError
-#: The neutral name of ``FinnFieldError``.
-FieldError = FinnFieldError
+    return f"allgas API request failed with status {status}{(' ' + reason) if reason else ''}."

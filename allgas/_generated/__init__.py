@@ -1,9 +1,9 @@
 """Generated code. Do not edit by hand: run `python scripts/generate.py`."""
-SPEC_TITLE = 'Finn API'
+SPEC_TITLE = 'Allgas API'
 SPEC_VERSION = 'v1'
 OPERATION_COUNT = 166
 
-#: operationId -> (method, path, SDK method on the client, experimental). Mirrors finn-sdk-ts operations.
+#: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.
 OPERATIONS = {
     'listCalls': ('get', '/calls', 'calls.list', False),
     'createCall': ('post', '/calls', 'calls.create', False),
@@ -51,7 +51,7 @@ OPERATIONS = {
     'retrieveDeployment': ('get', '/deployments/{id}', 'deployments.retrieve', False),
     'stopDeployment': ('post', '/deployments/{id}/stop', 'deployments.stop', False),
     'addDeploymentContacts': ('post', '/deployments/{id}/contacts', 'deployments.add_contacts', False),
-    'stopInboundDeployment': ('post', '/deployments/inbound/{finn_id}/stop', 'deployments.stop_inbound', False),
+    'stopInboundDeployment': ('post', '/deployments/inbound/{agent_id}/stop', 'deployments.stop_inbound', False),
     'retrieveWallet': ('get', '/wallet', 'wallet.retrieve', False),
     'listWalletTransactions': ('get', '/wallet/transactions', 'wallet.list_transactions', False),
     'getDeploymentAnalytics': ('get', '/deployments/{id}/analytics', 'deployments.analytics', False),

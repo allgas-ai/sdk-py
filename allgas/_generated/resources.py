@@ -41,23 +41,23 @@ class Calls(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list(self, *, deployment_id: Optional[str] = None, finn_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCallsResponse:
+    def list(self, *, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCallsResponse:
         """List calls.
 
         ``GET /calls`` (listCalls).
         """
         return self._do(
             'get', '/calls',
-            path_params={}, query={'deployment_id': deployment_id, 'finn_id': finn_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            path_params={}, query={'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, deployment_id: Optional[str] = None, finn_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.CallSummary]:
+    def list_all(self, *, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.CallSummary]:
         """Every item of listCalls, fetching pages as you iterate (offset pagination).
         """
         return self._pager(
             '/calls', offset_strategy('data'),
-            path_params={}, query={'deployment_id': deployment_id, 'finn_id': finn_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            path_params={}, query={'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -78,7 +78,7 @@ class Assistants(Resource):
     """Assistants (voice agents): ``/assistants``."""
 
     def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
-        """List Finns.
+        """List agents.
 
         ``GET /assistants`` (listAssistants).
         """
@@ -98,7 +98,7 @@ class Assistants(Resource):
         )
 
     def create(self, body: t.CreateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAssistantResponse:
-        """Create a Finn.
+        """Create an agent.
 
         ``POST /assistants`` (createAssistant).
         """
@@ -110,7 +110,7 @@ class Assistants(Resource):
         )
 
     def retrieve(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveAssistantResponse:
-        """Retrieve a Finn.
+        """Retrieve an agent.
 
         ``GET /assistants/{assistant_id}`` (retrieveAssistant).
         """
@@ -121,7 +121,7 @@ class Assistants(Resource):
         )
 
     def update(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantResponse:
-        """Update a Finn.
+        """Update an agent.
 
         ``PATCH /assistants/{assistant_id}`` (updateAssistant).
         """
@@ -133,7 +133,7 @@ class Assistants(Resource):
         )
 
     def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
-        """Delete a Finn.
+        """Delete an agent.
 
         ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
         """
@@ -144,7 +144,7 @@ class Assistants(Resource):
         )
 
     def list_knowledge_base(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
-        """List a Finn's knowledge base documents.
+        """List an agent's knowledge base documents.
 
         ``GET /assistants/{assistant_id}/knowledge_base`` (listKnowledgeBase).
         """
@@ -168,7 +168,7 @@ class Assistants(Resource):
         )
 
     def post_call_analysis(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantPostCallAnalysisResponse:
-        """Get a Finn's post-call analysis.
+        """Get an agent's post-call analysis.
 
         ``GET /assistants/{assistant_id}/post_call_analysis`` (getAssistantPostCallAnalysis).
         """
@@ -179,7 +179,7 @@ class Assistants(Resource):
         )
 
     def generate(self, body: t.GenerateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateAssistantResponse:
-        """Draft a Finn with AI.
+        """Draft an agent with AI.
 
         ``POST /assistants/generate`` (generateAssistant).
         """
@@ -191,7 +191,7 @@ class Assistants(Resource):
         )
 
     def get_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantFlowResponse:
-        """Read a Finn's call flow.
+        """Read an agent's call flow.
 
         ``GET /assistants/{assistant_id}/flow`` (getAssistantFlow).
         """
@@ -202,7 +202,7 @@ class Assistants(Resource):
         )
 
     def enable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableAssistantFlowResponse:
-        """Turn a Finn's call flow on.
+        """Turn an agent's call flow on.
 
         ``POST /assistants/{assistant_id}/flow/enable`` (enableAssistantFlow).
         """
@@ -213,7 +213,7 @@ class Assistants(Resource):
         )
 
     def disable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableAssistantFlowResponse:
-        """Turn a Finn's call flow off.
+        """Turn an agent's call flow off.
 
         ``POST /assistants/{assistant_id}/flow/disable`` (disableAssistantFlow).
         """
@@ -224,7 +224,7 @@ class Assistants(Resource):
         )
 
     def get_settings(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantSettingsResponse:
-        """Read a Finn's settings.
+        """Read an agent's settings.
 
         ``GET /assistants/{assistant_id}/settings`` (getAssistantSettings).
         """
@@ -235,7 +235,7 @@ class Assistants(Resource):
         )
 
     def get_variables(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantVariablesResponse:
-        """Read a Finn's variables.
+        """Read an agent's variables.
 
         ``GET /assistants/{assistant_id}/variables`` (getAssistantVariables).
         """
@@ -246,7 +246,7 @@ class Assistants(Resource):
         )
 
     def update_variables(self, assistant_id: str, body: t.UpdateAssistantVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantVariablesResponse:
-        """Edit a Finn's variables.
+        """Edit an agent's variables.
 
         ``PATCH /assistants/{assistant_id}/variables`` (updateAssistantVariables).
         """
@@ -258,7 +258,7 @@ class Assistants(Resource):
         )
 
     def update_handbook(self, assistant_id: str, body: t.UpdateAssistantHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantHandbookResponse:
-        """Edit a Finn's agent handbook.
+        """Edit an agent's agent handbook.
 
         ``PATCH /assistants/{assistant_id}/handbook`` (updateAssistantHandbook).
         """
@@ -270,7 +270,7 @@ class Assistants(Resource):
         )
 
     def update_speech_settings(self, assistant_id: str, body: t.UpdateAssistantSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantSpeechSettingsResponse:
-        """Edit a Finn's speech settings.
+        """Edit an agent's speech settings.
 
         ``PATCH /assistants/{assistant_id}/speech_settings`` (updateAssistantSpeechSettings).
         """
@@ -282,7 +282,7 @@ class Assistants(Resource):
         )
 
     def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
-        """Edit a draft Finn.
+        """Edit a draft allgas.
 
         ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
@@ -294,7 +294,7 @@ class Assistants(Resource):
         )
 
     def duplicate(self, assistant_id: str, body: t.DuplicateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateAssistantResponse:
-        """Copy a Finn.
+        """Copy an agent.
 
         ``POST /assistants/{assistant_id}/duplicate`` (duplicateAssistant).
         """
@@ -306,7 +306,7 @@ class Assistants(Resource):
         )
 
     def get_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantShareLinkResponse:
-        """Read a Finn's share link.
+        """Read an agent's share link.
 
         ``GET /assistants/{assistant_id}/share_link`` (getAssistantShareLink).
         """
@@ -317,7 +317,7 @@ class Assistants(Resource):
         )
 
     def create_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateAssistantShareLinkResponse200, t.CreateAssistantShareLinkResponse201]:
-        """Get or make a Finn's share link.
+        """Get or make an agent's share link.
 
         ``POST /assistants/{assistant_id}/share_link`` (createAssistantShareLink).
         """
@@ -328,7 +328,7 @@ class Assistants(Resource):
         )
 
     def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
-        """A Finn's call stats.
+        """An agent's call stats.
 
         ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
@@ -339,7 +339,7 @@ class Assistants(Resource):
         )
 
     def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
-        """Summarize a Finn's call outcomes.
+        """Summarize an agent's call outcomes.
 
         ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
@@ -352,7 +352,7 @@ class Assistants(Resource):
 
 
 class Voices(Resource):
-    """Voices a Finn can speak with."""
+    """Voices an agent can speak with."""
 
     def list(self, *, language: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListVoicesResponse:
         """List voices.
@@ -562,7 +562,7 @@ class Audiences(Resource):
 
 
 class Deployments(Resource):
-    """Campaigns: outbound and inbound deployments of a Finn."""
+    """Campaigns: outbound and inbound deployments of an agent."""
 
     def list(self, *, status: Optional[str] = None, call_type: Optional[Literal['inbound', 'outbound']] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListDeploymentsResponse:
         """List deployments.
@@ -647,14 +647,14 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def stop_inbound(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
+    def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
         """Stop an inbound deployment.
 
-        ``POST /deployments/inbound/{finn_id}/stop`` (stopInboundDeployment).
+        ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
         """
         return self._do(
-            'post', '/deployments/inbound/{finn_id}/stop',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/deployments/inbound/{agent_id}/stop',
+            path_params={'agent_id': agent_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -2305,23 +2305,23 @@ class AsyncCalls(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def list(self, *, deployment_id: Optional[str] = None, finn_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCallsResponse:
+    async def list(self, *, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCallsResponse:
         """List calls.
 
         ``GET /calls`` (listCalls).
         """
         return await self._do(
             'get', '/calls',
-            path_params={}, query={'deployment_id': deployment_id, 'finn_id': finn_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            path_params={}, query={'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, deployment_id: Optional[str] = None, finn_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.CallSummary]:
+    def list_all(self, *, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.CallSummary]:
         """Every item of listCalls, fetching pages as you iterate (offset pagination).
         """
         return self._pager(
             '/calls', offset_strategy('data'),
-            path_params={}, query={'deployment_id': deployment_id, 'finn_id': finn_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            path_params={}, query={'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -2342,7 +2342,7 @@ class AsyncAssistants(AsyncResource):
     """Assistants (voice agents): ``/assistants``."""
 
     async def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
-        """List Finns.
+        """List agents.
 
         ``GET /assistants`` (listAssistants).
         """
@@ -2362,7 +2362,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def create(self, body: t.CreateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAssistantResponse:
-        """Create a Finn.
+        """Create an agent.
 
         ``POST /assistants`` (createAssistant).
         """
@@ -2374,7 +2374,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def retrieve(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RetrieveAssistantResponse:
-        """Retrieve a Finn.
+        """Retrieve an agent.
 
         ``GET /assistants/{assistant_id}`` (retrieveAssistant).
         """
@@ -2385,7 +2385,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantResponse:
-        """Update a Finn.
+        """Update an agent.
 
         ``PATCH /assistants/{assistant_id}`` (updateAssistant).
         """
@@ -2397,7 +2397,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
-        """Delete a Finn.
+        """Delete an agent.
 
         ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
         """
@@ -2408,7 +2408,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def list_knowledge_base(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListKnowledgeBaseResponse:
-        """List a Finn's knowledge base documents.
+        """List an agent's knowledge base documents.
 
         ``GET /assistants/{assistant_id}/knowledge_base`` (listKnowledgeBase).
         """
@@ -2432,7 +2432,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def post_call_analysis(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantPostCallAnalysisResponse:
-        """Get a Finn's post-call analysis.
+        """Get an agent's post-call analysis.
 
         ``GET /assistants/{assistant_id}/post_call_analysis`` (getAssistantPostCallAnalysis).
         """
@@ -2443,7 +2443,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def generate(self, body: t.GenerateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GenerateAssistantResponse:
-        """Draft a Finn with AI.
+        """Draft an agent with AI.
 
         ``POST /assistants/generate`` (generateAssistant).
         """
@@ -2455,7 +2455,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantFlowResponse:
-        """Read a Finn's call flow.
+        """Read an agent's call flow.
 
         ``GET /assistants/{assistant_id}/flow`` (getAssistantFlow).
         """
@@ -2466,7 +2466,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def enable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.EnableAssistantFlowResponse:
-        """Turn a Finn's call flow on.
+        """Turn an agent's call flow on.
 
         ``POST /assistants/{assistant_id}/flow/enable`` (enableAssistantFlow).
         """
@@ -2477,7 +2477,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def disable_flow(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DisableAssistantFlowResponse:
-        """Turn a Finn's call flow off.
+        """Turn an agent's call flow off.
 
         ``POST /assistants/{assistant_id}/flow/disable`` (disableAssistantFlow).
         """
@@ -2488,7 +2488,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_settings(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantSettingsResponse:
-        """Read a Finn's settings.
+        """Read an agent's settings.
 
         ``GET /assistants/{assistant_id}/settings`` (getAssistantSettings).
         """
@@ -2499,7 +2499,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_variables(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantVariablesResponse:
-        """Read a Finn's variables.
+        """Read an agent's variables.
 
         ``GET /assistants/{assistant_id}/variables`` (getAssistantVariables).
         """
@@ -2510,7 +2510,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update_variables(self, assistant_id: str, body: t.UpdateAssistantVariablesRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantVariablesResponse:
-        """Edit a Finn's variables.
+        """Edit an agent's variables.
 
         ``PATCH /assistants/{assistant_id}/variables`` (updateAssistantVariables).
         """
@@ -2522,7 +2522,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update_handbook(self, assistant_id: str, body: t.UpdateAssistantHandbookBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantHandbookResponse:
-        """Edit a Finn's agent handbook.
+        """Edit an agent's agent handbook.
 
         ``PATCH /assistants/{assistant_id}/handbook`` (updateAssistantHandbook).
         """
@@ -2534,7 +2534,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update_speech_settings(self, assistant_id: str, body: t.UpdateAssistantSpeechSettingsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantSpeechSettingsResponse:
-        """Edit a Finn's speech settings.
+        """Edit an agent's speech settings.
 
         ``PATCH /assistants/{assistant_id}/speech_settings`` (updateAssistantSpeechSettings).
         """
@@ -2546,7 +2546,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
-        """Edit a draft Finn.
+        """Edit a draft allgas.
 
         ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
@@ -2558,7 +2558,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def duplicate(self, assistant_id: str, body: t.DuplicateAssistantBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DuplicateAssistantResponse:
-        """Copy a Finn.
+        """Copy an agent.
 
         ``POST /assistants/{assistant_id}/duplicate`` (duplicateAssistant).
         """
@@ -2570,7 +2570,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantShareLinkResponse:
-        """Read a Finn's share link.
+        """Read an agent's share link.
 
         ``GET /assistants/{assistant_id}/share_link`` (getAssistantShareLink).
         """
@@ -2581,7 +2581,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def create_share_link(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateAssistantShareLinkResponse200, t.CreateAssistantShareLinkResponse201]:
-        """Get or make a Finn's share link.
+        """Get or make an agent's share link.
 
         ``POST /assistants/{assistant_id}/share_link`` (createAssistantShareLink).
         """
@@ -2592,7 +2592,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
-        """A Finn's call stats.
+        """An agent's call stats.
 
         ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
@@ -2603,7 +2603,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
-        """Summarize a Finn's call outcomes.
+        """Summarize an agent's call outcomes.
 
         ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
@@ -2616,7 +2616,7 @@ class AsyncAssistants(AsyncResource):
 
 
 class AsyncVoices(AsyncResource):
-    """Voices a Finn can speak with."""
+    """Voices an agent can speak with."""
 
     async def list(self, *, language: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListVoicesResponse:
         """List voices.
@@ -2826,7 +2826,7 @@ class AsyncAudiences(AsyncResource):
 
 
 class AsyncDeployments(AsyncResource):
-    """Campaigns: outbound and inbound deployments of a Finn."""
+    """Campaigns: outbound and inbound deployments of an agent."""
 
     async def list(self, *, status: Optional[str] = None, call_type: Optional[Literal['inbound', 'outbound']] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListDeploymentsResponse:
         """List deployments.
@@ -2911,14 +2911,14 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def stop_inbound(self, finn_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
+    async def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
         """Stop an inbound deployment.
 
-        ``POST /deployments/inbound/{finn_id}/stop`` (stopInboundDeployment).
+        ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
         """
         return await self._do(
-            'post', '/deployments/inbound/{finn_id}/stop',
-            path_params={'finn_id': finn_id}, query={},
+            'post', '/deployments/inbound/{agent_id}/stop',
+            path_params={'agent_id': agent_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 

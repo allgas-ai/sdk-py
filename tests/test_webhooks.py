@@ -7,10 +7,9 @@ import json
 
 import pytest
 
-from finn import (
-    LEGACY_WEBHOOK_HEADERS,
+from allgas import (
     WEBHOOK_HEADERS,
-    FinnWebhookVerificationError,
+    AllgasWebhookVerificationError,
     parse_signature_header,
     read_webhook_header,
     sign_webhook_payload,
@@ -36,8 +35,8 @@ def test_accepts_a_backend_signed_delivery_and_returns_the_event():
 
 def test_reads_the_header_from_a_headers_mapping_and_takes_bytes():
     sig = backend_sign(SECRET, T, BODY)
-    assert verify_webhook(BODY.encode(), secret=SECRET, headers={"x-finn-signature": sig}, now=T)
-    assert verify_webhook(BODY, secret=SECRET, headers={"X-Finn-Signature": sig}, now=T)
+    assert verify_webhook(BODY.encode(), secret=SECRET, headers={"x-webhook-signature": sig}, now=T)
+    assert verify_webhook(BODY, secret=SECRET, headers={"X-Webhook-Signature": sig}, now=T)
 
 
 def test_sign_webhook_payload_matches_the_backend():
@@ -51,12 +50,12 @@ def test_sign_webhook_payload_matches_the_backend():
         (BODY.replace("c1", "c2"), backend_sign(SECRET, T, BODY), SECRET, "does not match"),
         (BODY, "v1=abc", SECRET, "Malformed"),
         (BODY, f"t={T},v1=zzé", SECRET, "does not match"),
-        (BODY, None, SECRET, r"Missing X-Webhook-Signature \(or X-Finn-Signature\)"),
+        (BODY, None, SECRET, r"Missing X-Webhook-Signature"),
         (BODY, backend_sign(SECRET, T, BODY), "", "Missing webhook signing secret"),
     ],
 )
 def test_rejects_bad_deliveries(payload, header, secret, match):
-    with pytest.raises(FinnWebhookVerificationError, match=match):
+    with pytest.raises(AllgasWebhookVerificationError, match=match):
         verify_webhook(payload, header, secret, now=T)
 
 
@@ -64,7 +63,7 @@ def test_rejects_timestamps_outside_the_tolerance_either_side():
     sig = backend_sign(SECRET, T, BODY)
     assert verify_webhook(BODY, sig, SECRET, now=T + 300)
     for now in (T + 301, T - 301):
-        with pytest.raises(FinnWebhookVerificationError, match="tolerance"):
+        with pytest.raises(AllgasWebhookVerificationError, match="tolerance"):
             verify_webhook(BODY, sig, SECRET, now=now)
     assert verify_webhook(BODY, sig, SECRET, now=T + 1000, tolerance=1200)
 
@@ -84,16 +83,16 @@ def test_accepts_a_two_signature_header_during_the_24h_rotation_overlap_with_eit
     assert verify_webhook(BODY, header, old, now=T)
     assert verify_webhook(BODY, header, new, now=T)
     assert verify_webhook(BODY, header, [new, old], now=T)
-    with pytest.raises(FinnWebhookVerificationError):
+    with pytest.raises(AllgasWebhookVerificationError):
         verify_webhook(BODY, header, "whsec_other", now=T)
-    with pytest.raises(FinnWebhookVerificationError):
+    with pytest.raises(AllgasWebhookVerificationError):
         verify_webhook(BODY + " ", header, [new, old], now=T)
-    with pytest.raises(FinnWebhookVerificationError, match="tolerance"):
+    with pytest.raises(AllgasWebhookVerificationError, match="tolerance"):
         verify_webhook(BODY, header, new, now=T + 301)
 
 
 def test_refuses_parsed_json_as_the_payload():
-    with pytest.raises(FinnWebhookVerificationError, match="raw request body"):
+    with pytest.raises(AllgasWebhookVerificationError, match="raw request body"):
         verify_webhook(json.loads(BODY), backend_sign(SECRET, T, BODY), SECRET, now=T)  # type: ignore[arg-type]
 
 
@@ -111,36 +110,19 @@ class _CaseInsensitive(dict):
         return default
 
 
-def test_neutral_signature_header_only():
+def test_signature_header_in_any_case():
     sig = backend_sign(SECRET, T, BODY)
     assert verify_webhook(BODY, secret=SECRET, headers={"X-Webhook-Signature": sig}, now=T)
     assert verify_webhook(BODY, secret=SECRET, headers={"x-webhook-signature": sig}, now=T)
     assert verify_webhook(BODY, secret=SECRET, headers=_CaseInsensitive({"X-WEBHOOK-SIGNATURE": sig}), now=T)
 
 
-def test_legacy_signature_header_only():
-    sig = backend_sign(SECRET, T, BODY)
-    assert verify_webhook(BODY, secret=SECRET, headers={"X-Finn-Signature": sig}, now=T)
-    assert verify_webhook(BODY, secret=SECRET, headers=_CaseInsensitive({"x-finn-signature": sig}), now=T)
-
-
-def test_both_signature_headers_prefer_the_neutral_one():
-    sig = backend_sign(SECRET, T, BODY)
-    assert verify_webhook(BODY, secret=SECRET, headers={"X-Webhook-Signature": sig, "X-Finn-Signature": sig}, now=T)
-    bad = f"t={T},v1={'0' * 64}"
-    with pytest.raises(FinnWebhookVerificationError, match="does not match"):
-        verify_webhook(BODY, secret=SECRET, headers={"X-Webhook-Signature": bad, "X-Finn-Signature": sig}, now=T)
-    # An empty neutral header falls back to the old one.
-    assert verify_webhook(BODY, secret=SECRET, headers={"x-webhook-signature": "", "x-finn-signature": sig}, now=T)
-
-
 @pytest.mark.parametrize("kind", ["signature", "event", "delivery", "timestamp"])
-def test_read_webhook_header_new_old_both(kind):
-    new, old = WEBHOOK_HEADERS[kind], LEGACY_WEBHOOK_HEADERS[kind]
-    assert read_webhook_header({new.lower(): "new"}, kind) == "new"
-    assert read_webhook_header({old: "old"}, kind) == "old"
-    assert read_webhook_header({new: "new", old: "old"}, kind) == "new"
-    assert read_webhook_header(_CaseInsensitive({old: "old", new: ["new"]}), kind) == "new"
+def test_read_webhook_header(kind):
+    name = WEBHOOK_HEADERS[kind]
+    assert read_webhook_header({name.lower(): "v"}, kind) == "v"
+    assert read_webhook_header({name: "v"}, kind) == "v"
+    assert read_webhook_header(_CaseInsensitive({name: "v"}), kind) == "v"
     assert read_webhook_header({}, kind) is None
     assert read_webhook_header(None, kind) is None
 

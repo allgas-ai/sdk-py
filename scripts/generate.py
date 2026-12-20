@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""Regenerates finn/_generated/ from an OpenAPI spec. Standard library only.
+"""Regenerates allgas/_generated/ from an OpenAPI spec. Standard library only.
 
     python scripts/generate.py                        # from the vendored spec/openapi.json
     python scripts/generate.py ./path/to/spec.json    # also copies it to spec/openapi.json
     python scripts/generate.py https://example.com/openapi.json
 
 Writes:
-  finn/_generated/schemas.py    TypedDicts for every schema, request body, query and response in the spec
-  finn/_generated/resources.py  sync + async resource classes (one typed method per operation, per RESOURCES below)
-  finn/_generated/request.py    typed overloads of client.request(method, path, ...) for every operation
+  allgas/_generated/schemas.py    TypedDicts for every schema, request body, query and response in the spec
+  allgas/_generated/resources.py  sync + async resource classes (one typed method per operation, per RESOURCES below)
+  allgas/_generated/request.py    typed overloads of client.request(method, path, ...) for every operation
 
-RESOURCES groups operations the way the TypeScript SDK (finn-sdk-ts/src/resources.ts) does, with Python names.
+RESOURCES groups operations the way the TypeScript SDK (sdk-ts/src/resources.ts) does, with Python names.
 Every operation in the spec must have an entry: the script fails if one has none, or if an entry names an operation
 the spec does not have. Resources marked "experimental" get a note in their docstrings.
 """
@@ -26,15 +26,15 @@ from typing import Any, Dict, List, Optional, Tuple
 
 ROOT = Path(__file__).resolve().parent.parent
 VENDORED = ROOT / "spec" / "openapi.json"
-OUT = ROOT / "finn" / "_generated"
+OUT = ROOT / "allgas" / "_generated"
 
-# Writes the API may hold for a person to approve (HTTP 202 pending_approval). Mirrors HoldableRoute in finn-sdk-ts.
+# Writes the API may hold for a person to approve (HTTP 202 pending_approval). Mirrors HoldableRoute in sdk-ts.
 HOLDABLE = {
     "post /calls", "post /deployments", "post /phone_numbers",
     "post /agents/{id}/cases", "post /chat/conversations", "post /chat/conversations/{id}/messages",
 }
 
-# Writes that get an automatic Idempotency-Key. Mirrors AUTO_IDEMPOTENCY_ROUTES in finn-sdk-ts (kept in finn/_core.py).
+# Writes that get an automatic Idempotency-Key. Mirrors AUTO_IDEMPOTENCY_ROUTES in sdk-ts (kept in allgas/_core.py).
 AUTO_IDEMPOTENCY_NOTE = {
     "post /calls", "post /phone_numbers", "post /deployments", "post /deployments/inbound",
     "post /chat/conversations", "post /chat/conversations/{id}/messages", "post /agents", "post /agents/{id}/cases",
@@ -69,7 +69,7 @@ RESOURCES: List[Dict[str, Any]] = [
         m("add_knowledge_base_document", "addKnowledgeBaseDocument"),
         m("post_call_analysis", "getAssistantPostCallAnalysis"),
     ]},
-    {"cls": "Voices", "attr": "voices", "doc": "Voices a Finn can speak with.", "methods": [
+    {"cls": "Voices", "attr": "voices", "doc": "Voices an agent can speak with.", "methods": [
         m("list", "listVoices"),
         pager("list_all", "listVoices", "offset", "Voice", "data"),
         m("retrieve", "retrieveVoice"),
@@ -93,7 +93,7 @@ RESOURCES: List[Dict[str, Any]] = [
         m("add_contacts", "addAudienceContacts"),
         m("remove_contact", "removeAudienceContact"),
     ]},
-    {"cls": "Deployments", "attr": "deployments", "doc": "Campaigns: outbound and inbound deployments of a Finn.",
+    {"cls": "Deployments", "attr": "deployments", "doc": "Campaigns: outbound and inbound deployments of an agent.",
      "methods": [
         m("list", "listDeployments"),
         pager("list_all", "listDeployments", "offset", "Deployment", "data"),
@@ -180,7 +180,7 @@ RESOURCES: List[Dict[str, Any]] = [
 ]
 
 # Every other operation gets a generated method on the resource for its tag (its first tag in the spec). Names mirror
-# finn-sdk-ts (scripts/generate.mjs TAGS): the operationId without the area's noun, in snake_case (getAssistantFlow ->
+# sdk-ts (scripts/generate.mjs TAGS): the operationId without the area's noun, in snake_case (getAssistantFlow ->
 # assistants.get_flow, searchCrmRecords -> crm.search_records). A tag with no entry here fails the run, so a new API area
 # gets a deliberate name before it ships. "cls" names an existing RESOURCES class or a new one.
 SALES_NOTE = ("Experimental: the Sales API is switched off for every organization, so these calls answer an error "
@@ -292,14 +292,14 @@ def build_resources(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
                     res["methods"].append(pager(pname, op_id, "cursor", "", "data", generated=True))
     if errors:
         raise SystemExit("Cannot generate resource methods:\n  " + "\n  ".join(errors))
-    # New resources in TAGS order, after the hand-written ones (as finn-sdk-ts lists them).
+    # New resources in TAGS order, after the hand-written ones (as sdk-ts lists them).
     order = [cfg["cls"] for cfg in TAGS.values()]
     hand_cls = [r for r in out if not r.get("generated")]
     return hand_cls + sorted((r for r in out if r.get("generated")), key=lambda r: order.index(r["cls"]))
 
 
 METHODS = ("get", "post", "put", "patch", "delete")
-OPTION_HEADERS = {"idempotency-key", "finn-org", "finn-version", "x-org-id", "api-version"}
+OPTION_HEADERS = {"idempotency-key", "x-org-id", "api-version"}
 
 
 # ---------------------------------------------------------------- naming
@@ -573,7 +573,7 @@ class Op:
             deps: set = set()
             self.query.append((p["name"], gen.expr(p.get("schema", {}), base + pascal(p["name"]), deps),
                                bool(p.get("required"))))
-        # Idempotency-Key, X-Org-Id and Api-Version (formerly Finn-Org / Finn-Version) are set by the idempotency_key,
+        # Idempotency-Key, X-Org-Id and Api-Version are set by the idempotency_key,
         # org and version options.
         self.headers = [p for p in params if p["in"] == "header" and p["name"].lower() not in OPTION_HEADERS]
         rb = op.get("requestBody")
@@ -925,7 +925,7 @@ def write_readme_coverage(resources: List[Dict[str, Any]], ops: Dict[str, Op], s
     lines = [
         COVERAGE_START,
         f"The SDK covers **{len(ops)} of {len(ops)}** operations in the spec "
-        f"({spec.get('info', {}).get('title', 'Finn API')} {spec.get('info', {}).get('version', '')}):".replace(" )", ")"),
+        f"({spec.get('info', {}).get('title', 'Allgas API')} {spec.get('info', {}).get('version', '')}):".replace(" )", ")"),
         f"{len(ops) - generated} through the hand-written methods above and {generated} through generated ones, "
         "listed here.",
         "",
@@ -935,7 +935,7 @@ def write_readme_coverage(resources: List[Dict[str, Any]], ops: Dict[str, Op], s
     for r in resources:
         names = [mm["name"] for mm in r["methods"] if mm.get("generated")]
         if names:
-            label = f"`finn.{r['attr']}`" + (" (experimental)" if r.get("experimental") else "")
+            label = f"`client.{r['attr']}`" + (" (experimental)" if r.get("experimental") else "")
             lines.append(f"| {label} | {', '.join(f'`{n}`' for n in names)} |")
     lines.append(COVERAGE_END)
     a, b = text.index(COVERAGE_START), text.index(COVERAGE_END) + len(COVERAGE_END)
@@ -993,7 +993,7 @@ def main() -> None:
         f"SPEC_TITLE = {spec.get('info', {}).get('title')!r}\n"
         f"SPEC_VERSION = {spec.get('info', {}).get('version')!r}\n"
         f"OPERATION_COUNT = {len(ops)}\n"
-        "\n#: operationId -> (method, path, SDK method on the client, experimental). Mirrors finn-sdk-ts operations.\n"
+        "\n#: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.\n"
         "OPERATIONS = {\n"
         + "".join(f"    {k!r}: {v!r},\n" for k, v in manifest.items())
         + "}\n",

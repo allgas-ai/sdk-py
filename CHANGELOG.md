@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.0
+
+The SDK moves to the allgas name. Hard cutover: no old names are kept.
+
+- PyPI distribution `allgas-ai` (was `allgasnobrakes`); import package `allgas` (the `finn` and `agnb` packages are gone). Repository: github.com/allgas-ai/sdk-py.
+- Clients are `Allgas` and `AsyncAllgas` only (no `Finn`, `Client`, `Agnb` aliases; `client.finns` is gone). Errors are `AllgasSdkError`, `AllgasError`, `AllgasConnectionError`, `AllgasTimeoutError`, `AllgasApprovalTimeoutError`, `AllgasWebhookVerificationError`; the neutral aliases (`SdkError`, `ApiError`, ...) are gone.
+- Environment: only `ALLGAS_API_KEY`, `ALLGAS_API_BASE_URL` (and `ALLGAS_WEBHOOK_SECRET` in the examples). `AGNB_*` and `FINN_*` are no longer read.
+- Default base URL `https://api.allgas.ai/api/v1`; User-Agent `allgas-python/<version>`; keys start `ag_live_` / `ag_test_` / `ag_oat_`.
+- Webhooks: only the `X-Webhook-*` headers are read. `LEGACY_WEBHOOK_HEADERS`, `WEBHOOK_SIGNATURE_HEADER`, `WEBHOOK_EVENT_HEADER` and the `finn_id` / `finn_name` event fields are removed.
+- Requests send only `Api-Version` / `X-Org-Id`; `RENAMED_REQUEST_HEADERS` is removed.
+- Error codes are `agent_*`; `RENAMED_ERROR_CODES`, `neutral_error_code`, `legacy_error_code` and `legacy_code` are removed.
+- `finn_id` is `agent_id` (`deployments.stop_inbound` path, call and deployment bodies). `DEFAULT_FINN_VERSION` is removed; use `DEFAULT_API_VERSION`.
+
 ## 0.7.1
 
 - Vendored OpenAPI spec (`servers`, error `doc_url`s, examples) uses `api.allgasnobrakes.ai` / `www.allgasnobrakes.ai` (hirefinn.ai expires 2027-01-03). No code change; the default base URL was already `https://api.allgasnobrakes.ai/v1`.

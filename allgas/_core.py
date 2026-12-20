@@ -1,4 +1,4 @@
-"""The HTTP core shared by Finn and AsyncFinn: auth, headers, retries, Idempotency-Key, errors."""
+"""The HTTP core shared by Allgas and AsyncAllgas: auth, headers, retries, Idempotency-Key, errors."""
 from __future__ import annotations
 
 import asyncio
@@ -17,39 +17,28 @@ from urllib.parse import quote, urlencode
 import httpx
 
 from ._approval import PendingApproval, looks_pending
-from ._errors import FinnConnectionError, FinnError, FinnSdkError, FinnTimeoutError
-from ._types import FinnResponse
+from ._errors import AllgasConnectionError, AllgasError, AllgasSdkError, AllgasTimeoutError
+from ._types import AllgasResponse
 from ._version import __version__
 
 #: The API version this SDK was built against, sent as Api-Version unless ``version`` says otherwise.
-DEFAULT_FINN_VERSION = "2026-11-01"
-#: The neutral name of ``DEFAULT_FINN_VERSION``.
-DEFAULT_API_VERSION = DEFAULT_FINN_VERSION
-
-#: Request headers the API renamed: old name (lower case) -> the name the SDK sends. The API still accepts the old
-#: names but answers 400 when a request carries both names with different values, so the SDK only ever sends the new
-#: one: an old name passed in ``default_headers``, ``headers`` or ``extra_headers`` is sent under its new name.
-RENAMED_REQUEST_HEADERS: Mapping[str, str] = MappingProxyType({
-    "finn-version": "Api-Version",
-    "finn-org": "X-Org-Id",
-})
+DEFAULT_API_VERSION = "2026-11-01"
 
 
 def _set_header(h: Dict[str, str], name: str, value: str) -> None:
-    """Sets a header case-insensitively, sending a renamed one (Finn-Version, Finn-Org) under its new name."""
-    target = RENAMED_REQUEST_HEADERS.get(name.lower(), name)
-    for k in [k for k in h if k.lower() == target.lower()]:
+    """Sets a header case-insensitively."""
+    for k in [k for k in h if k.lower() == name.lower()]:
         del h[k]
-    h[target] = value
+    h[name] = value
 
-DEFAULT_BASE_URL = "https://api.allgasnobrakes.ai/v1"
+DEFAULT_BASE_URL = "https://api.allgas.ai/api/v1"
 DEFAULT_MAX_RETRIES = 2
 DEFAULT_TIMEOUT = 60.0
 DEFAULT_MAX_RETRY_AFTER = 60.0
 #: Most seconds one request spends waiting between its retries (backoff and Retry-After together).
 DEFAULT_MAX_RETRY_WAIT = 20.0
 
-#: Writes that get an automatic Idempotency-Key (when auto_idempotency is on). Mirrors finn-sdk-ts.
+#: Writes that get an automatic Idempotency-Key (when auto_idempotency is on). Mirrors sdk-ts.
 AUTO_IDEMPOTENCY_ROUTES = frozenset(
     {
         "post /calls",
@@ -67,7 +56,7 @@ AUTO_IDEMPOTENCY_ROUTES = frozenset(
 
 #: POST/PATCH routes where the API dedupes by Idempotency-Key (a retry with the same key and body replays the first
 #: answer). Only these writes are retried, and only when they carry a key: other routes ignore the header, so a retry
-#: after a timeout could create a second resource. ``*`` matches the rest of the path. Mirrors finn-sdk-ts.
+#: after a timeout could create a second resource. ``*`` matches the rest of the path. Mirrors sdk-ts.
 IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
     "post /calls",
     "post /phone_numbers",
@@ -132,7 +121,7 @@ def _backoff(attempt: int) -> float:
     return round(base * (1 - random.random() * 0.25), 3)
 
 
-def _is_retryable(error: FinnError) -> bool:
+def _is_retryable(error: AllgasError) -> bool:
     if error.status in (408, 429):
         return True
     if error.status == 409:
@@ -187,7 +176,7 @@ class BaseCore:
         api_key: Optional[str] = None,
         base_url: Optional[str] = None,
         org: Optional[str] = None,
-        version: Optional[str] = DEFAULT_FINN_VERSION,
+        version: Optional[str] = DEFAULT_API_VERSION,
         max_retries: int = DEFAULT_MAX_RETRIES,
         timeout: float = DEFAULT_TIMEOUT,
         auto_idempotency: bool = True,
@@ -195,15 +184,15 @@ class BaseCore:
         default_headers: Optional[Mapping[str, str]] = None,
         max_retry_wait: float = DEFAULT_MAX_RETRY_WAIT,
     ) -> None:
-        key = api_key if api_key is not None else (os.environ.get("AGNB_API_KEY") or os.environ.get("FINN_API_KEY"))
+        key = api_key if api_key is not None else os.environ.get("ALLGAS_API_KEY")
         if not key:
-            raise FinnSdkError("Missing API key: pass api_key= to Agnb() or set AGNB_API_KEY.")
+            raise AllgasSdkError("Missing API key: pass api_key= to Allgas() or set ALLGAS_API_KEY.")
         self._api_key = key
         #: Base URL, without a trailing slash.
-        self.base_url = (base_url or os.environ.get("AGNB_API_BASE_URL", "").strip() or os.environ.get("FINN_API_BASE_URL", "").strip() or DEFAULT_BASE_URL).rstrip("/")
-        #: Org to act in (X-Org-Id header, formerly Finn-Org), for tokens that can use more than one org.
+        self.base_url = (base_url or os.environ.get("ALLGAS_API_BASE_URL", "").strip() or DEFAULT_BASE_URL).rstrip("/")
+        #: Org to act in (X-Org-Id header), for tokens that can use more than one org.
         self.org = org
-        #: Pinned API version (Api-Version header, formerly Finn-Version), a date such as ``2026-11-01``; ``None`` sends no header.
+        #: Pinned API version (Api-Version header), a date such as ``2026-11-01``; ``None`` sends no header.
         self.version = version
         self.max_retries = max_retries
         self.timeout = timeout
@@ -224,7 +213,7 @@ class BaseCore:
             name = match.group(1)
             value = (path_params or {}).get(name)
             if value is None or value == "":
-                raise FinnSdkError(f'Missing path parameter "{name}" for {path}')
+                raise AllgasSdkError(f'Missing path parameter "{name}" for {path}')
             return quote(str(value), safe=_PATH_SAFE)
 
         filled = re.sub(r"\{([^}]+)\}", fill, path)
@@ -260,7 +249,7 @@ class BaseCore:
         elif idempotency_key is not False and self.auto_idempotency and route in AUTO_IDEMPOTENCY_ROUTES:
             key = _new_key()
 
-        h: Dict[str, str] = {"Accept": "application/json", "User-Agent": f"finn-python/{__version__}"}
+        h: Dict[str, str] = {"Accept": "application/json", "User-Agent": f"allgas-python/{__version__}"}
         for name, value in self._default_headers.items():
             _set_header(h, name, value)
         if org or self.org:
@@ -308,27 +297,27 @@ class BaseCore:
         return httpx.Timeout(seconds) if seconds and seconds > 0 else None
 
     @staticmethod
-    def _wrap_transport_error(err: Exception, timeout: float) -> FinnConnectionError:
+    def _wrap_transport_error(err: Exception, timeout: float) -> AllgasConnectionError:
         if isinstance(err, httpx.TimeoutException):
-            return FinnTimeoutError(f"The request timed out after {timeout} s.")
-        return FinnConnectionError(f"Could not reach the Finn API: {err}")
+            return AllgasTimeoutError(f"The request timed out after {timeout} s.")
+        return AllgasConnectionError(f"Could not reach the allgas API: {err}")
 
-    def _finish(self, response: httpx.Response) -> Union[FinnResponse[Any], FinnError]:
+    def _finish(self, response: httpx.Response) -> Union[AllgasResponse[Any], AllgasError]:
         parsed = _read_body(response)
         if response.is_success:
             data: Any = parsed
             if response.status_code == 202 and looks_pending(parsed):
                 data = PendingApproval.from_body(parsed)
-            return FinnResponse(
+            return AllgasResponse(
                 data=data,
                 status=response.status_code,
                 headers=response.headers,
                 request_id=response.headers.get("x-request-id"),
                 idempotent_replayed=response.headers.get("idempotent-replayed") == "true",
             )
-        return FinnError.from_response(response.status_code, response.headers, parsed, response.reason_phrase)
+        return AllgasError.from_response(response.status_code, response.headers, parsed, response.reason_phrase)
 
-    def _retry_wait(self, error: FinnError, attempt: int, waited: float = 0.0) -> Optional[float]:
+    def _retry_wait(self, error: AllgasError, attempt: int, waited: float = 0.0) -> Optional[float]:
         """Seconds to wait before retrying, or None to raise now (also when it would pass max_retry_wait)."""
         if not _is_retryable(error):
             return None
@@ -375,7 +364,7 @@ class SyncCore(BaseCore):
     def __exit__(self, *exc: Any) -> None:
         self.close()
 
-    def request_with_response(self, method: str, path: str, **kwargs: Any) -> FinnResponse[Any]:
+    def request_with_response(self, method: str, path: str, **kwargs: Any) -> AllgasResponse[Any]:
         """Any request, untyped (for endpoints newer than this SDK's spec), with status, headers and request id.
 
         kwargs: path_params, query, body, files, headers, idempotency_key, org, version, max_retries, timeout,
@@ -400,7 +389,7 @@ class SyncCore(BaseCore):
                     continue
                 raise wrapped from err
             result = self._finish(response)
-            if isinstance(result, FinnResponse):
+            if isinstance(result, AllgasResponse):
                 return result
             wait = self._retry_wait(result, attempt, waited) if attempt < p.max_retries else None
             if wait is None:
@@ -441,7 +430,7 @@ class AsyncCore(BaseCore):
     async def __aexit__(self, *exc: Any) -> None:
         await self.close()
 
-    async def request_with_response(self, method: str, path: str, **kwargs: Any) -> FinnResponse[Any]:
+    async def request_with_response(self, method: str, path: str, **kwargs: Any) -> AllgasResponse[Any]:
         """Async request_with_response(); see SyncCore.request_with_response."""
         p = self._prepare(method, path, **kwargs)
         attempt = 0
@@ -462,7 +451,7 @@ class AsyncCore(BaseCore):
                     continue
                 raise wrapped from err
             result = self._finish(response)
-            if isinstance(result, FinnResponse):
+            if isinstance(result, AllgasResponse):
                 return result
             wait = self._retry_wait(result, attempt, waited) if attempt < p.max_retries else None
             if wait is None:

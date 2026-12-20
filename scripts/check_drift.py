@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Spec drift check: compares the operations this SDK covers with the API's OpenAPI spec. Standard library only.
 
-    python scripts/check_drift.py                          # against https://api.allgasnobrakes.ai/v1/openapi.json
+    python scripts/check_drift.py                          # against https://api.allgas.ai/api/v1/openapi.json
     python scripts/check_drift.py --spec spec/openapi.json # or a file / another URL
 
 The SDK's operations are the resource methods scripts/generate.py builds (RESOURCES plus the generated ones),
@@ -23,7 +23,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterator, List
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_SPEC = "https://api.allgasnobrakes.ai/v1/openapi.json"
+DEFAULT_SPEC = "https://api.allgas.ai/api/v1/openapi.json"
 METHODS = ("get", "post", "put", "patch", "delete")
 
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -36,7 +36,7 @@ def norm(op: str) -> str:
 
 def load_spec(src: str) -> Dict[str, Any]:
     if re.match(r"^https?://", src):
-        req = urllib.request.Request(src, headers={"Accept": "application/json", "User-Agent": "finn-sdk-drift"})
+        req = urllib.request.Request(src, headers={"Accept": "application/json", "User-Agent": "allgas-sdk-drift"})
         with urllib.request.urlopen(req, timeout=30) as res:  # noqa: S310 (fixed https URL or one passed explicitly)
             return json.loads(res.read().decode("utf-8"))
     return json.loads(Path(src).read_text(encoding="utf-8"))
@@ -75,7 +75,7 @@ def sdk_ops(vendored: Dict[str, Any]) -> Dict[str, str]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--spec", default=os.environ.get("FINN_SPEC", DEFAULT_SPEC))
+    ap.add_argument("--spec", default=os.environ.get("OPENAPI_SPEC", DEFAULT_SPEC))
     args = ap.parse_args()
 
     live = spec_ops(load_spec(args.spec))

@@ -6,7 +6,7 @@ from typing import Any, Callable, Dict, List, Optional, Union
 
 import httpx
 
-from finn import AsyncFinn, Finn
+from allgas import AsyncAllgas, Allgas
 
 Step = Union[Callable[[httpx.Request], httpx.Response], BaseException]
 
@@ -45,12 +45,12 @@ def client(steps: List[Step], **options: Any):
     rec = Recorder(steps)
     sleeps: List[float] = []
     kwargs: Dict[str, Any] = {
-        "api_key": "finn_live_test_key",
+        "api_key": "ag_live_test_key",
         "http_client": httpx.Client(transport=httpx.MockTransport(rec)),
         "sleep": sleeps.append,
     }
     kwargs.update(options)
-    return Finn(**kwargs), rec.calls, sleeps
+    return Allgas(**kwargs), rec.calls, sleeps
 
 
 def async_client(steps: List[Step], **options: Any):
@@ -61,12 +61,12 @@ def async_client(steps: List[Step], **options: Any):
         sleeps.append(s)
 
     kwargs: Dict[str, Any] = {
-        "api_key": "finn_live_test_key",
+        "api_key": "ag_live_test_key",
         "http_client": httpx.AsyncClient(transport=httpx.MockTransport(rec)),
         "sleep": sleep,
     }
     kwargs.update(options)
-    return AsyncFinn(**kwargs), rec.calls, sleeps
+    return AsyncAllgas(**kwargs), rec.calls, sleeps
 
 
 def body_of(req: httpx.Request) -> Any:

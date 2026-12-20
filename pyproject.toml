@@ -38,8 +38,3 @@ testpaths = ["tests"]
 
 [tool.mypy]
 files = ["allgas"]
-
-# Generated code has more overloads than mypy compares; that limit is not a type error.
-[[tool.mypy.overrides]]
-module = "allgas._generated.*"
-disable_error_code = ["performance-limit"]

@@ -22,7 +22,10 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: python -m pip install -e '.[dev]'
-      - run: python -m mypy
+      # Once, on the newest Python. mypy 2 reports its overload-comparison limit on the generated code as an
+      # error; that is not a type error. (mypy 1, the last for Python 3.9, does not know the code name.)
+      - if: matrix.python-version == '3.12'
+        run: python -m mypy --disable-error-code performance-limit
       - run: python -m pytest -q
 
   spec-drift:

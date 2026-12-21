@@ -58,7 +58,7 @@ class CallCreated(TypedDict):
 
 
 class CallAnalysisAnswer(TypedDict):
-    "One answer from post-call analysis. The questions are the the agent's `post_call_analysis` configuration."
+    "One answer from post-call analysis. The questions are the agent's `post_call_analysis` configuration."
     question_name: str
     question_type: str
     answer: Optional[str]
@@ -131,6 +131,97 @@ class HandoffNumber(TypedDict):
     phone_number: str
 
 
+class _PostCallAnalysisQuestionRequired(TypedDict):
+    id: float
+    name: str
+    type: Literal['Yes/No', 'Selector', 'Number', 'Text']
+    description: str
+
+
+class PostCallAnalysisQuestion(_PostCallAnalysisQuestionRequired, total=False):
+    choices: List[str]
+    formatExamples: List[str]
+
+
+class _CanvasWorkflowNodesItemTransitionsItemRequired(TypedDict):
+    to: str
+
+
+class CanvasWorkflowNodesItemTransitionsItem(_CanvasWorkflowNodesItemTransitionsItemRequired, total=False):
+    when: Optional[str]
+
+
+class _CanvasWorkflowNodesItemRequired(TypedDict):
+    id: str
+    type: Literal['llm', 'tool']
+
+
+class CanvasWorkflowNodesItem(_CanvasWorkflowNodesItemRequired, total=False):
+    prompt: str
+    tools: List[str]
+    tool: str
+    steer_back: Optional[str]
+    transitions: List[CanvasWorkflowNodesItemTransitionsItem]
+
+
+class _CanvasWorkflowToolsValueRequired(TypedDict):
+    builtin: bool
+
+
+class CanvasWorkflowToolsValue(_CanvasWorkflowToolsValueRequired, total=False):
+    ack: Optional[str]
+    filler: Optional[str]
+    config: Dict[str, Any]
+
+
+class _CanvasWorkflowRequired(TypedDict):
+    nodes: List[CanvasWorkflowNodesItem]
+
+
+class CanvasWorkflow(_CanvasWorkflowRequired, total=False):
+    "The call flow in the shape the dashboard canvas saves. Every tool a step uses must be defined in `tools`. Built-in tools use their canonical name with `builtin: true`: `end_call`, `call_transfer_to_human` (`config.call_transfer_number`, E.164, required), `check_calendar_slot_availability` and `book_calendar_slot` (`config.api_key` and numeric `config.event_type_id` required, optional `config.timezone`), `press_digit`."
+    entry_node: str
+    tools: Dict[str, CanvasWorkflowToolsValue]
+    settings: Dict[str, Any]
+    version: str
+    max_repeats: int
+
+
+class CallFlow(TypedDict):
+    enabled: bool
+    canvas_workflow: CanvasWorkflow
+
+
+class _AssistantRequired(TypedDict):
+    id: str
+    name: str
+    status: str
+    voice: Optional[str]
+    language: Optional[str]
+    language_group: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[int]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[int]
+    handoff_number: Any
+    post_call_analysis: List[PostCallAnalysisQuestion]
+    call_flow: Any
+    created_at: str
+    updated_at: str
+
+
+class Assistant(_AssistantRequired, total=False):
+    "A voice agent. List, retrieve, create and update all return this full object."
+    channel: Literal['voice', 'chat']
+
+
 class HandoffNumberInput(TypedDict):
     "Transfer number. `null` clears it."
     country_code: str
@@ -149,16 +240,63 @@ class PostCallAnalysisQuestionInput(_PostCallAnalysisQuestionInputRequired, tota
     id: float
 
 
-class _PostCallAnalysisQuestionRequired(TypedDict):
-    id: float
+class _CallFlowInputRequired(TypedDict):
+    canvas_workflow: CanvasWorkflow
+
+
+class CallFlowInput(_CallFlowInputRequired, total=False):
+    "A `canvas_workflow` with no `nodes` removes the call flow, as `null` does."
+    enabled: bool
+
+
+class _CreateAssistantRequestRequired(TypedDict):
     name: str
-    type: Literal['Yes/No', 'Selector', 'Number', 'Text']
-    description: str
+    voice: str
 
 
-class PostCallAnalysisQuestion(_PostCallAnalysisQuestionRequired, total=False):
-    choices: List[str]
-    formatExamples: List[str]
+class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
+    "Only these fields are accepted; any other field returns `400 invalid_request`. Strings are trimmed."
+    language: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
+    handoff_number: Any
+    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
+    call_flow: Any
+
+
+class UpdateAssistantRequest(TypedDict, total=False):
+    "Send only the fields to change, at least one. Fields you don't send keep their values, including dashboard settings the API doesn't expose. `null` clears a field, except `name` and `voice`. On the text fields an empty string also clears the value. Any other field returns `400 invalid_request`."
+    name: str
+    voice: str
+    language: Optional[str]
+    time_zone: Optional[str]
+    use_case: Optional[str]
+    identity_text: Optional[str]
+    style_guardrails: Optional[str]
+    response_guidelines: Optional[str]
+    begin_message: Optional[str]
+    system_prompt: Optional[str]
+    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
+    idle_reminder_message: Optional[str]
+    idle_reminder_after_seconds: Optional[int]
+    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
+    handoff_number: Any
+    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
+    call_flow: Any
+
+
+class DeletedAssistant(TypedDict):
+    id: str
+    deleted: Literal[True]
 
 
 class Voice(TypedDict):
@@ -329,16 +467,25 @@ class CreateOutboundDeploymentRequestSchedule(_CreateOutboundDeploymentRequestSc
     timezone: str
 
 
+class CreateOutboundDeploymentRequestRedial(TypedDict, total=False):
+    "Call a lead again when a call goes unanswered. Omitted: your organization's calling-hours defaults (redial on, 3 calls per lead, waits of 120 and 1440 minutes, unless changed in Settings)."
+    enabled: bool
+    max_attempts: int
+    gaps_minutes: List[int]
+
+
 class _CreateOutboundDeploymentRequestRequired(TypedDict):
     agent_id: str
-    phone_number_id: str
     audience_id: str
 
 
 class CreateOutboundDeploymentRequest(_CreateOutboundDeploymentRequestRequired, total=False):
+    phone_number_id: str
+    variable_mapping: Dict[str, str]
     max_parallel_calls: int
     recording_enabled: bool
     schedule: Optional[CreateOutboundDeploymentRequestSchedule]
+    redial: Optional[CreateOutboundDeploymentRequestRedial]
     open: bool
 
 
@@ -349,6 +496,7 @@ class _CreateInboundDeploymentRequestRequired(TypedDict):
 
 class CreateInboundDeploymentRequest(_CreateInboundDeploymentRequestRequired, total=False):
     recording_enabled: bool
+    audience_id: str
 
 
 class StoppedDeployment(TypedDict):
@@ -454,62 +602,24 @@ class DeploymentAnalytics(TypedDict, total=False):
     last_call_at: Optional[str]
 
 
-class _CanvasWorkflowNodesItemTransitionsItemRequired(TypedDict):
-    to: str
+class AssistantPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
+    answer: Optional[str]
+    count: int
 
 
-class CanvasWorkflowNodesItemTransitionsItem(_CanvasWorkflowNodesItemTransitionsItemRequired, total=False):
-    when: Optional[str]
+class AssistantPostCallAnalysisQuestionsItem(TypedDict, total=False):
+    question_name: str
+    question_type: Optional[str]
+    total_answers: int
+    needs_review: int
+    answers: List[AssistantPostCallAnalysisQuestionsItemAnswersItem]
 
 
-class _CanvasWorkflowNodesItemRequired(TypedDict):
-    id: str
-    type: Literal['llm', 'tool']
-
-
-class CanvasWorkflowNodesItem(_CanvasWorkflowNodesItemRequired, total=False):
-    prompt: str
-    tools: List[str]
-    tool: str
-    steer_back: Optional[str]
-    transitions: List[CanvasWorkflowNodesItemTransitionsItem]
-
-
-class _CanvasWorkflowToolsValueRequired(TypedDict):
-    builtin: bool
-
-
-class CanvasWorkflowToolsValue(_CanvasWorkflowToolsValueRequired, total=False):
-    ack: Optional[str]
-    filler: Optional[str]
-    config: Dict[str, Any]
-
-
-class _CanvasWorkflowRequired(TypedDict):
-    nodes: List[CanvasWorkflowNodesItem]
-
-
-class CanvasWorkflow(_CanvasWorkflowRequired, total=False):
-    "The call flow in the shape the dashboard canvas saves. Every tool a step uses must be defined in `tools`. Built-in tools use their canonical name with `builtin: true`: `end_call`, `call_transfer_to_human` (`config.call_transfer_number`, E.164, required), `check_calendar_slot_availability` and `book_calendar_slot` (`config.api_key` and numeric `config.event_type_id` required, optional `config.timezone`), `press_digit`."
-    entry_node: str
-    tools: Dict[str, CanvasWorkflowToolsValue]
-    settings: Dict[str, Any]
-    version: str
-    max_repeats: int
-
-
-class CallFlow(TypedDict):
-    enabled: bool
-    canvas_workflow: CanvasWorkflow
-
-
-class _CallFlowInputRequired(TypedDict):
-    canvas_workflow: CanvasWorkflow
-
-
-class CallFlowInput(_CallFlowInputRequired, total=False):
-    "A `canvas_workflow` with no `nodes` removes the call flow, as `null` does."
-    enabled: bool
+class AssistantPostCallAnalysis(TypedDict, total=False):
+    "An agent's post-call answers aggregated across its calls."
+    agent_id: str
+    calls_analyzed: int
+    questions: List[AssistantPostCallAnalysisQuestionsItem]
 
 
 class KnowledgeBaseDocument(TypedDict):
@@ -549,6 +659,32 @@ class RecordStats(TypedDict, total=False):
     lastSentiment: str
 
 
+class CrmCaseSummaryOwner(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+
+
+class _CrmCaseSummaryRequired(TypedDict):
+    id: str
+    ref_no: Optional[str]
+    stage: str
+    state: Literal['open', 'won', 'lost']
+
+
+class CrmCaseSummary(_CrmCaseSummaryRequired, total=False):
+    "A case in a list."
+    title: Optional[str]
+    case_type_key: Optional[str]
+    case_type_label: Optional[str]
+    stage_label: str
+    owner: Optional[CrmCaseSummaryOwner]
+    is_first: bool
+    is_primary: bool
+    opened_at: Optional[str]
+    updated_at: Optional[str]
+    parties_count: int
+
+
 class _RecordRequired(TypedDict):
     id: str
     phone: str
@@ -582,6 +718,8 @@ class Record(_RecordRequired, total=False):
     stats: RecordStats
     createdAt: str
     updatedAt: str
+    primary_case: Any
+    cases_count: int
 
 
 class _RecordKindRequired(TypedDict):
@@ -632,6 +770,12 @@ class UpdateRecordRequest(TypedDict, total=False):
     lead_status: Literal['new', 'contacted', 'qualified', 'converted', 'lost']
 
 
+class TimelineItemDelivery(TypedDict):
+    "An outbound message's delivery, when something is known about it; absent otherwise. `reason` is set on a failed one when the sender gave one."
+    status: Literal['pending', 'sent', 'delivered', 'read', 'failed']
+    reason: Optional[str]
+
+
 class _TimelineItemRequired(TypedDict):
     id: str
     kind: Literal['call', 'chat', 'message', 'operator', 'note', 'form', 'change', 'file', 'view']
@@ -646,6 +790,7 @@ class TimelineItem(_TimelineItemRequired, total=False):
     direction: Optional[str]
     text: Optional[str]
     author: Optional[str]
+    delivery: TimelineItemDelivery
 
 
 class _NoteRequired(TypedDict):
@@ -852,9 +997,19 @@ class WebhookContact(_WebhookContactRequired, total=False):
     updated_at: Optional[str]
 
 
-class ContactUpdatedEventData(TypedDict):
+class CrmCaseRef2(TypedDict, total=False):
+    "The CRM case an event is about (`crm_case_object` on; null when the record has no case)."
+    id: str
+    ref_no: Optional[str]
+
+
+class _ContactUpdatedEventDataRequired(TypedDict):
     contact: WebhookContact
     changed_fields: List[str]
+
+
+class ContactUpdatedEventData(_ContactUpdatedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactUpdatedEvent(TypedDict):
@@ -889,7 +1044,7 @@ class CaseCreatedEventData(TypedDict):
 
 
 class CaseCreatedEvent(TypedDict):
-    "A Operator case opened."
+    "An Operator case opened."
     event: Literal['case.created']
     event_id: str
     created_at: str
@@ -920,7 +1075,7 @@ class CaseCompletedEventData(TypedDict):
 
 
 class CaseCompletedEvent(TypedDict):
-    "A Operator case reached a final status."
+    "An Operator case reached a final status."
     event: Literal['case.completed']
     event_id: str
     created_at: str
@@ -952,7 +1107,7 @@ class ApprovalRequestedEventData(TypedDict):
 
 
 class ApprovalRequestedEvent(TypedDict):
-    "A Operator case asked for an approval. Sent once per approval."
+    "An Operator case asked for an approval. Sent once per approval."
     event: Literal['approval.requested']
     event_id: str
     created_at: str
@@ -1009,18 +1164,23 @@ class ChatList(TypedDict):
     has_more: bool
 
 
-class WebhookEndpoint(TypedDict):
-    "Where allgas sends the events it lists. The signing secret is never returned here: only `POST /webhook_endpoints` returns it, once."
+class _WebhookEndpointRequired(TypedDict):
     id: str
     object: Literal['webhook_endpoint']
     url: str
-    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested']]
+    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested', 'form.submitted']]
     enabled: bool
     created_at: str
     updated_at: str
     last_success_at: Optional[str]
     last_failure_at: Optional[str]
     failure_count: int
+
+
+class WebhookEndpoint(_WebhookEndpointRequired, total=False):
+    "Where allgas sends the events it lists. The signing secret is never returned here: only `POST /webhook_endpoints` returns it, once."
+    disabled_reason: Optional[str]
+    disabled_at: Optional[str]
 
 
 class WebhookEndpointWithSecret(WebhookEndpoint):
@@ -1038,14 +1198,14 @@ class _CreateWebhookEndpointRequestRequired(TypedDict):
 
 
 class CreateWebhookEndpointRequest(_CreateWebhookEndpointRequestRequired, total=False):
-    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested']]
+    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested', 'form.submitted']]
     enabled: bool
 
 
 class UpdateWebhookEndpointRequest(TypedDict, total=False):
     "Send only what changes. `events` replaces the list."
     url: str
-    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested']]
+    events: List[Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested', 'form.submitted']]
     enabled: bool
 
 
@@ -1060,7 +1220,7 @@ class WebhookDelivery(TypedDict):
     id: str
     object: Literal['webhook_delivery']
     endpoint_id: str
-    event: Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested']
+    event: Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested', 'form.submitted']
     event_id: Optional[str]
     call_uuid: Optional[str]
     redelivery_of: Optional[str]
@@ -1081,7 +1241,7 @@ class WebhookDeliveryList(TypedDict):
 
 class EventType(TypedDict):
     object: Literal['event_type']
-    name: Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested']
+    name: Literal['call.completed', 'contact.created', 'contact.assigned', 'contact.stage_changed', 'contact.substatus_changed', 'contact.section_row_added', 'contact.link_changed', 'lead.created', 'lead.status_changed', 'document.status_changed', 'contact.updated', 'case.created', 'case.completed', 'approval.requested', 'form.submitted']
     group: Literal['calls', 'crm', 'operator']
     description: str
 
@@ -1100,8 +1260,12 @@ class WebhookChangeUser(TypedDict, total=False):
 WebhookChange = TypedDict('WebhookChange', {'from': 'Any', 'to': 'Any', 'by': "Literal['person', 'auto']", 'user': 'Optional[WebhookChangeUser]'}, total=False)
 
 
-class ContactCreatedEventData(TypedDict):
+class _ContactCreatedEventDataRequired(TypedDict):
     contact: WebhookContact
+
+
+class ContactCreatedEventData(_ContactCreatedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactCreatedEvent(TypedDict):
@@ -1113,9 +1277,13 @@ class ContactCreatedEvent(TypedDict):
     data: ContactCreatedEventData
 
 
-class ContactAssignedEventData(TypedDict):
+class _ContactAssignedEventDataRequired(TypedDict):
     contact: WebhookContact
     change: WebhookChange
+
+
+class ContactAssignedEventData(_ContactAssignedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactAssignedEvent(TypedDict):
@@ -1137,6 +1305,7 @@ class _ContactStageChangedEventDataRequired(TypedDict):
 
 class ContactStageChangedEventData(_ContactStageChangedEventDataRequired, total=False):
     substatus: ContactStageChangedEventDataSubstatus
+    crm_case: CrmCaseRef
 
 
 class ContactStageChangedEvent(TypedDict):
@@ -1151,9 +1320,13 @@ class ContactStageChangedEvent(TypedDict):
 ContactSubstatusChangedEventDataSubstatus = TypedDict('ContactSubstatusChangedEventDataSubstatus', {'stage': 'Optional[str]', 'from': 'Optional[str]', 'to': 'Optional[str]', 'by': 'Optional[str]', 'via': 'Optional[str]'}, total=False)
 
 
-class ContactSubstatusChangedEventData(TypedDict):
+class _ContactSubstatusChangedEventDataRequired(TypedDict):
     contact: WebhookContact
     substatus: ContactSubstatusChangedEventDataSubstatus
+
+
+class ContactSubstatusChangedEventData(_ContactSubstatusChangedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactSubstatusChangedEvent(TypedDict):
@@ -1176,9 +1349,13 @@ class ContactSectionRowAddedEventDataSectionRow(_ContactSectionRowAddedEventData
     meta: Optional[Dict[str, Any]]
 
 
-class ContactSectionRowAddedEventData(TypedDict):
+class _ContactSectionRowAddedEventDataRequired(TypedDict):
     contact: WebhookContact
     section_row: ContactSectionRowAddedEventDataSectionRow
+
+
+class ContactSectionRowAddedEventData(_ContactSectionRowAddedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactSectionRowAddedEvent(TypedDict):
@@ -1197,9 +1374,13 @@ class ContactLinkChangedEventDataLink(TypedDict):
     new_to: Optional[str]
 
 
-class ContactLinkChangedEventData(TypedDict):
+class _ContactLinkChangedEventDataRequired(TypedDict):
     contact: WebhookContact
     link: ContactLinkChangedEventDataLink
+
+
+class ContactLinkChangedEventData(_ContactLinkChangedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class ContactLinkChangedEvent(TypedDict):
@@ -1216,9 +1397,13 @@ class LeadCreatedEventDataLead(TypedDict):
     source: Optional[str]
 
 
-class LeadCreatedEventData(TypedDict):
+class _LeadCreatedEventDataRequired(TypedDict):
     contact: WebhookContact
     lead: LeadCreatedEventDataLead
+
+
+class LeadCreatedEventData(_LeadCreatedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class LeadCreatedEvent(TypedDict):
@@ -1230,9 +1415,13 @@ class LeadCreatedEvent(TypedDict):
     data: LeadCreatedEventData
 
 
-class LeadStatusChangedEventData(TypedDict):
+class _LeadStatusChangedEventDataRequired(TypedDict):
     contact: WebhookContact
     change: WebhookChange
+
+
+class LeadStatusChangedEventData(_LeadStatusChangedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class LeadStatusChangedEvent(TypedDict):
@@ -1253,9 +1442,13 @@ class DocumentStatusChangedEventDataDocumentType(TypedDict, total=False):
 DocumentStatusChangedEventDataDocument = TypedDict('DocumentStatusChangedEventDataDocument', {'type': 'DocumentStatusChangedEventDataDocumentType', 'from': "Optional[Literal['missing', 'received', 'verified', 'rejected']]", 'to': "Literal['missing', 'received', 'verified', 'rejected']", 'via': 'Optional[str]', 'requested_count': 'int', 'reason': 'str', 'file_id': 'str', 'version': 'int'}, total=False)
 
 
-class DocumentStatusChangedEventData(TypedDict):
+class _DocumentStatusChangedEventDataRequired(TypedDict):
     contact: WebhookContact
     document: DocumentStatusChangedEventDataDocument
+
+
+class DocumentStatusChangedEventData(_DocumentStatusChangedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
 
 
 class DocumentStatusChangedEvent(TypedDict):
@@ -1265,6 +1458,46 @@ class DocumentStatusChangedEvent(TypedDict):
     occurred_at: str
     org_id: str
     data: DocumentStatusChangedEventData
+
+
+class FormSubmittedEventDataFormAnswersItem(TypedDict):
+    field_id: str
+    label: str
+    value: str
+
+
+class _FormSubmittedEventDataFormRequired(TypedDict):
+    id: str
+    name: str
+    submission_id: str
+    submitted_at: str
+    via: Literal['public', 'embed', 'link', 'staff']
+    trust: Literal['new', 'claimed_existing', 'link']
+    new_contact: bool
+    applied_fields: List[str]
+
+
+class FormSubmittedEventDataForm(_FormSubmittedEventDataFormRequired, total=False):
+    answers: List[FormSubmittedEventDataFormAnswersItem]
+    answers_withheld: Literal[True]
+
+
+class _FormSubmittedEventDataRequired(TypedDict):
+    contact: WebhookContact
+    form: FormSubmittedEventDataForm
+
+
+class FormSubmittedEventData(_FormSubmittedEventDataRequired, total=False):
+    crm_case: CrmCaseRef
+
+
+class FormSubmittedEvent(TypedDict):
+    event: Literal['form.submitted']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: FormSubmittedEventData
 
 
 class Organization(TypedDict):
@@ -1333,8 +1566,126 @@ class ApiKeyInfoList(TypedDict):
     has_more: bool
 
 
-class PendingApproval(TypedDict):
-    "The answer to a write held for a person to approve (`202`)."
+class AssistantSummary(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+    status: Optional[str]
+
+
+class AssistantFlowSummaryNodesItem(TypedDict, total=False):
+    id: str
+    type: Optional[str]
+    label: Optional[str]
+
+
+AssistantFlowSummaryEdgesItem = TypedDict('AssistantFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
+
+
+class AssistantFlowSummary(TypedDict, total=False):
+    "The call flow canvas, summarized. It runs instead of the prompt only when `enabled` is true."
+    enabled: bool
+    nodes: List[AssistantFlowSummaryNodesItem]
+    edges: List[AssistantFlowSummaryEdgesItem]
+    updated_at: Optional[str]
+
+
+class AssistantFlow(TypedDict, total=False):
+    agent: AssistantSummary
+    flow: AssistantFlowSummary
+
+
+class AssistantHandbookPersonality(TypedDict, total=False):
+    defaultToneEnabled: bool
+    defaultTone: Literal['professional', 'professional_conversational']
+    naturalFillerWords: bool
+    highEmpathy: bool
+
+
+class AssistantHandbookAccuracy(TypedDict, total=False):
+    echoVerification: bool
+    natoPhonetic: bool
+    speechNormalization: bool
+    smartMatching: bool
+
+
+class AssistantHandbookTrustSafety(TypedDict, total=False):
+    aiDisclosure: bool
+    scopeBoundaries: bool
+
+
+class AssistantHandbook(TypedDict, total=False):
+    "agent handbook switches. The prompt text each one adds is allgas's own."
+    personality: AssistantHandbookPersonality
+    accuracy: AssistantHandbookAccuracy
+    trustSafety: AssistantHandbookTrustSafety
+
+
+class AssistantSettingsKnowledgeItem(TypedDict, total=False):
+    name: str
+    type: Optional[str]
+    added: Optional[str]
+
+
+class AssistantSettings(TypedDict, total=False):
+    agent: AssistantSummary
+    handbook: AssistantHandbook
+    handbook_saved: bool
+    speech_settings: Optional[Dict[str, Any]]
+    flow: AssistantFlowSummary
+    task_settings: Dict[str, Any]
+    knowledge: List[AssistantSettingsKnowledgeItem]
+
+
+class AssistantVariableUse(TypedDict, total=False):
+    name: str
+    found_in: List[str]
+
+
+class AssistantVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
+    name: str
+    type: Optional[str]
+    description: Optional[str]
+    choices: List[str]
+
+
+class AssistantVariablesVariables(TypedDict, total=False):
+    placeholders: List[AssistantVariableUse]
+    dynamic_variables: List[AssistantVariableUse]
+    mapping: Dict[str, str]
+    mapping_enabled: bool
+    post_call_fields: List[AssistantVariablesVariablesPostCallFieldsItem]
+
+
+class AssistantVariables(TypedDict, total=False):
+    agent: AssistantSummary
+    variables: AssistantVariablesVariables
+
+
+class _UpdateAssistantVariablesRequestPostCallFieldsItemRequired(TypedDict):
+    name: str
+    type: Literal['Text', 'Selector', 'Yes/No', 'Number']
+
+
+class UpdateAssistantVariablesRequestPostCallFieldsItem(_UpdateAssistantVariablesRequestPostCallFieldsItemRequired, total=False):
+    description: str
+    choices: List[str]
+
+
+class UpdateAssistantVariablesRequest(TypedDict, total=False):
+    set_mapping: Dict[str, str]
+    remove_mapping: List[str]
+    mapping_enabled: bool
+    post_call_fields: List[UpdateAssistantVariablesRequestPostCallFieldsItem]
+
+
+class AssistantShareLink(TypedDict, total=False):
+    url: str
+    enabled: bool
+    expires_at: Optional[str]
+    created: bool
+
+
+class _PendingApprovalRequired(TypedDict):
     status: Literal['pending_approval']
     approval_id: str
     approve_url: str
@@ -1343,13 +1694,18 @@ class PendingApproval(TypedDict):
     summary: Optional[str]
 
 
+class PendingApproval(_PendingApprovalRequired, total=False):
+    "The answer to a write held for a person to approve (`202`)."
+    in_chat_approval: bool
+
+
 class ApiHoldResult(TypedDict, total=False):
     "The approved run's own answer (`status` is its HTTP status), once it finished."
     status: int
     body: Any
 
 
-ApiHold = TypedDict('ApiHold', {'id': 'str', 'object': "Literal['approval']", 'source': "Literal['api_hold']", 'status': "Literal['pending', 'running', 'succeeded', 'failed', 'declined', 'expired']", 'action': "Literal['call.create', 'phone_number.rent', 'deployment.create', 'chat.start', 'chat.send', 'case.start']", 'class': "Literal['outward', 'money']", 'summary': 'Optional[str]', 'approve_url': 'Optional[str]', 'expires_at': 'str', 'created_at': 'str', 'decided_at': 'Optional[str]', 'finished_at': 'Optional[str]', 'outcome_unknown': 'bool', 'result': 'Optional[ApiHoldResult]'}, total=False)
+ApiHold = TypedDict('ApiHold', {'id': 'str', 'object': "Literal['approval']", 'source': "Literal['api_hold']", 'status': "Literal['pending', 'running', 'succeeded', 'failed', 'declined', 'expired']", 'action': "Literal['call.create', 'phone_number.rent', 'deployment.create', 'chat.start', 'chat.send', 'case.start']", 'class': "Literal['outward', 'money']", 'summary': 'Optional[str]', 'approve_url': 'Optional[str]', 'expires_at': 'str', 'created_at': 'str', 'decided_at': 'Optional[str]', 'finished_at': 'Optional[str]', 'outcome_unknown': 'bool', 'result': 'Optional[ApiHoldResult]', 'failure_message': 'Optional[str]'}, total=False)
 
 
 class UsageReportDataCredentialsItemTotalsCalls(TypedDict):
@@ -1450,223 +1806,758 @@ class WebhookEndpointRotated(WebhookEndpoint):
     previous_secret_expires_at: str
 
 
-class AssistantShareLink(TypedDict, total=False):
-    url: str
-    enabled: bool
-    expires_at: Optional[str]
-    created: bool
+class AuditEventActor(TypedDict, total=False):
+    kind: Optional[str]
+    type: Optional[str]
+    id: Optional[str]
+    display: Optional[str]
+    email: Optional[str]
+    on_behalf_of: Optional[str]
 
 
-class _AssistantRequired(TypedDict):
+class AuditEventCredential(TypedDict, total=False):
+    "The API key, MCP key or OAuth grant used, when there was one."
+    kind: str
+    id: Optional[str]
+    channel: Optional[str]
+    mcp_tool: Optional[str]
+
+
+class AuditEventTarget(TypedDict, total=False):
+    type: Optional[str]
+    id: Optional[str]
+    display: Optional[str]
+
+
+class AuditEventChanges(TypedDict, total=False):
+    before: Any
+    after: Any
+
+
+class AuditEventContext(TypedDict, total=False):
+    ip: Optional[str]
+    user_agent: Optional[str]
+    source_service: Optional[str]
+    request_id: Optional[str]
+
+
+class AuditEventIntegrity(TypedDict, total=False):
+    "The event's place in the workspace's hash chain; null on events written before it."
+    chain_seq: Optional[int]
+    prev_hash: Optional[str]
+    row_hash: str
+
+
+class _AuditEventRequired(TypedDict):
     id: str
-    name: str
-    status: str
-    voice: Optional[str]
-    language: Optional[str]
-    language_group: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[int]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[int]
-    handoff_number: Any
-    post_call_analysis: List[PostCallAnalysisQuestion]
-    call_flow: Any
+    object: Literal['audit_event']
+    occurred_at: str
+    category: str
+    action: str
+    outcome: Literal['success', 'failure', 'denied']
+    actor: AuditEventActor
+    target: AuditEventTarget
+    context: AuditEventContext
+
+
+class AuditEvent(_AuditEventRequired, total=False):
+    reason: Optional[str]
+    credential: Optional[AuditEventCredential]
+    changes: Optional[AuditEventChanges]
+    integrity: Optional[AuditEventIntegrity]
+
+
+class _AuditEventListRequired(TypedDict):
+    object: Literal['list']
+    data: List[AuditEvent]
+    next_cursor: Optional[str]
+    has_more: bool
+
+
+class AuditEventList(_AuditEventListRequired, total=False):
+    next_after_seq: int
+
+
+class AuditEventExport(TypedDict):
+    object: Literal['list']
+    data: List[AuditEvent]
+    truncated: bool
+    exported_at: str
+
+
+class CrmPipeline(TypedDict):
+    "A CRM pipeline: the process stages a case moves through."
+    id: str
+    key: str
+    label: str
+    is_default: bool
+    stages: List[Dict[str, Any]]
+
+
+class _CrmCasePartyRequired(TypedDict):
+    id: str
+    contact_id: str
+    role: str
+    portal_access: str
+
+
+class CrmCaseParty(_CrmCasePartyRequired, total=False):
+    "A person on a case: the client (`principal`) or another party (family, sponsor, ...)."
+    name: Optional[str]
+    phone: Optional[str]
+    label: Optional[str]
+    added_at: Optional[str]
+
+
+class CrmCasePipeline(TypedDict, total=False):
+    id: str
+    key: Optional[str]
+    label: Optional[str]
+
+
+class CrmCaseOwner(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+
+
+class CrmCaseClient(TypedDict, total=False):
+    id: str
+    ref_no: Optional[str]
+    name: Optional[str]
+    phone: Optional[str]
+
+
+class _CrmCaseRequired(TypedDict):
+    id: str
+    ref_no: Optional[str]
+    stage: str
+    state: Literal['open', 'won', 'lost']
+    client: CrmCaseClient
+    is_first: bool
+    is_primary: bool
+
+
+class CrmCase(_CrmCaseRequired, total=False):
+    "A CRM case: one piece of work for a client (an application, a claim, a deal), with its own stage, documents, forms and follow-ups. A record can have many; its stage mirrors its primary case (open and updated last)."
+    title: Optional[str]
+    case_type_key: Optional[str]
+    case_type_label: Optional[str]
+    pipeline: Optional[CrmCasePipeline]
+    stage_label: str
+    stage_kind: Literal['open', 'won', 'lost']
+    substatus: Optional[str]
+    close_reason: Optional[str]
+    owner: Optional[CrmCaseOwner]
+    parties: List[CrmCaseParty]
+    custom_fields: Dict[str, Any]
+    source: str
+    opened_at: Optional[str]
+    closed_at: Optional[str]
+    stage_at: Optional[str]
+    created_at: Optional[str]
+    updated_at: Optional[str]
+
+
+class ContactRelationRelatedContact(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+    phone: Optional[str]
+    ref_no: Optional[str]
+
+
+class _ContactRelationRequired(TypedDict):
+    id: str
+    contact_id: str
+    related_contact: ContactRelationRelatedContact
+    relation: str
+
+
+class ContactRelation(_ContactRelationRequired, total=False):
+    "A link between two records (seen from `contact_id`'s side: `related_contact` is the contact's `relation`)."
+    created_at: Optional[str]
+
+
+class CrmCaseCreatedEventDataRecord(TypedDict, total=False):
+    id: str
+    phone: Optional[str]
+
+
+class _CrmCaseCreatedEventDataRequired(TypedDict):
+    crm_case: CrmCase
+
+
+class CrmCaseCreatedEventData(_CrmCaseCreatedEventDataRequired, total=False):
+    record: CrmCaseCreatedEventDataRecord
+
+
+class CrmCaseCreatedEvent(TypedDict):
+    "`crm_case.created` (only while `crm_case_object` is on; subscribable only then)."
+    event: Literal['crm_case.created']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: CrmCaseCreatedEventData
+
+
+class _CrmCaseStageChangedEventDataRequired(TypedDict):
+    crm_case: CrmCase
+
+
+class CrmCaseStageChangedEventData(_CrmCaseStageChangedEventDataRequired, total=False):
+    from_stage: Optional[str]
+    to_stage: str
+
+
+class CrmCaseStageChangedEvent(TypedDict):
+    "`crm_case.stage_changed` (only while `crm_case_object` is on; subscribable only then)."
+    event: Literal['crm_case.stage_changed']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: CrmCaseStageChangedEventData
+
+
+class _CrmCaseClosedEventDataRequired(TypedDict):
+    crm_case: CrmCase
+
+
+class CrmCaseClosedEventData(_CrmCaseClosedEventDataRequired, total=False):
+    state: Literal['won', 'lost']
+    close_reason: Optional[str]
+
+
+class CrmCaseClosedEvent(TypedDict):
+    "`crm_case.closed` (only while `crm_case_object` is on; subscribable only then)."
+    event: Literal['crm_case.closed']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: CrmCaseClosedEventData
+
+
+class _CrmCasePartyAddedEventDataRequired(TypedDict):
+    crm_case: CrmCase
+
+
+class CrmCasePartyAddedEventData(_CrmCasePartyAddedEventDataRequired, total=False):
+    party: CrmCaseParty
+
+
+class CrmCasePartyAddedEvent(TypedDict):
+    "`crm_case.party_added` (only while `crm_case_object` is on; subscribable only then)."
+    event: Literal['crm_case.party_added']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: CrmCasePartyAddedEventData
+
+
+class _InvoiceRequired(TypedDict):
+    object: Literal['invoice']
+    id: str
+    status: Literal['draft', 'issued', 'part_paid', 'paid', 'void']
+    currency: str
+    total_minor: int
+    balance_minor: int
+
+
+class Invoice(_InvoiceRequired, total=False):
+    "A client invoice. Amounts are integers in the currency's minor unit."
+    number: Optional[str]
+    issue_date: Optional[str]
+    due_date: Optional[str]
+    contact_id: Optional[str]
+    contact_name: Optional[str]
+    subtotal_minor: int
+    discount_minor: int
+    tax_minor: int
+    paid_minor: int
+    credited_minor: int
+    overdue: bool
+    days_overdue: Optional[int]
+    plan_id: Optional[str]
+    share_url: Optional[str]
+    voided_at: Optional[str]
+    void_reason: Optional[str]
+    crm_case_id: Optional[str]
     created_at: str
     updated_at: str
 
 
-class Assistant(_AssistantRequired, total=False):
-    "A voice agent. List, retrieve, create and update all return this full object."
-    channel: Literal['voice', 'chat']
+class InvoicePayment(TypedDict, total=False):
+    object: Literal['invoice_payment']
+    id: str
+    invoice_id: Optional[str]
+    amount_minor: int
+    refunded_minor: int
+    currency: str
+    method: str
+    reference: Optional[str]
+    receipt_number: Optional[str]
+    source: Optional[str]
+    received_at: Optional[str]
+    created_at: str
 
 
-class UpdateAssistantRequest(TypedDict, total=False):
-    "Send only the fields to change, at least one. Fields you don't send keep their values, including dashboard settings the API doesn't expose. `null` clears a field, except `name` and `voice`. On the text fields an empty string also clears the value. Any other field returns `400 invalid_request`."
+class InvoiceDetailBuyer(TypedDict, total=False):
+    "Never the address."
+    name: Optional[str]
+    email: Optional[str]
+    phone: Optional[str]
+    gstin: Optional[str]
+    country: Optional[str]
+
+
+class InvoiceDetailLinesItem(TypedDict, total=False):
+    id: str
+    position: int
+    description: Optional[str]
+    hsn_sac: Optional[str]
+    unit: Optional[str]
+    qty_milli: int
+    unit_price_minor: int
+    discount_minor: int
+    tax_kind: Optional[str]
+    tax_rate_bp: int
+    tax_minor: int
+    total_minor: int
+
+
+class InvoiceDetailCreditNotesItem(TypedDict, total=False):
+    id: str
+    number: Optional[str]
+    kind: Optional[str]
+    reason: Optional[str]
+    issue_date: Optional[str]
+    total_minor: int
+
+
+class InvoiceDetailRefundsItem(TypedDict, total=False):
+    id: str
+    payment_id: Optional[str]
+    amount_minor: int
+    method: Optional[str]
+    status: Optional[str]
+    created_at: Optional[str]
+
+
+class InvoiceDetail(Invoice, total=False):
+    buyer: InvoiceDetailBuyer
+    lines: List[InvoiceDetailLinesItem]
+    payments: List[InvoicePayment]
+    credit_notes: List[InvoiceDetailCreditNotesItem]
+    refunds: List[InvoiceDetailRefundsItem]
+
+
+class InvoiceList(TypedDict):
+    object: Literal['list']
+    data: List[Invoice]
+    next_cursor: Optional[str]
+    has_more: bool
+
+
+class InvoicePaymentResult(TypedDict):
+    object: Literal['invoice_payment_result']
+    payment: InvoicePayment
+    invoice: Invoice
+
+
+class ContactBalanceBalancesItem(TypedDict, total=False):
+    currency: str
+    owed_minor: int
+    overdue_minor: int
+    oldest_due: Optional[str]
+
+
+class ContactBalance(TypedDict):
+    object: Literal['contact_balance']
+    contact_id: str
+    owes: bool
+    balances: List[ContactBalanceBalancesItem]
+
+
+class _WebhookInvoiceRequired(TypedDict):
+    id: str
+    status: Optional[str]
+    currency: Optional[str]
+    total_minor: Optional[int]
+    balance_minor: Optional[int]
+
+
+class WebhookInvoice(_WebhookInvoiceRequired, total=False):
+    "The invoice after the change, and what happened. Never a line, a note or a buyer field."
+    number: Optional[str]
+    issue_date: Optional[str]
+    due_date: Optional[str]
+    amount_minor: Optional[int]
+    payment_id: Optional[str]
+    refund_id: Optional[str]
+    days_overdue: Optional[int]
+    reason: Optional[str]
+
+
+class InvoiceIssuedEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoiceIssuedEvent(TypedDict):
+    event: Literal['invoice.issued']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoiceIssuedEventData
+
+
+class InvoicePaidEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoicePaidEvent(TypedDict):
+    event: Literal['invoice.paid']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoicePaidEventData
+
+
+class InvoicePartPaidEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoicePartPaidEvent(TypedDict):
+    event: Literal['invoice.part_paid']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoicePartPaidEventData
+
+
+class InvoiceOverdueEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoiceOverdueEvent(TypedDict):
+    event: Literal['invoice.overdue']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoiceOverdueEventData
+
+
+class InvoiceRefundedEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoiceRefundedEvent(TypedDict):
+    event: Literal['invoice.refunded']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoiceRefundedEventData
+
+
+class InvoiceVoidedEventData(TypedDict):
+    contact: WebhookContact
+    invoice: WebhookInvoice
+
+
+class InvoiceVoidedEvent(TypedDict):
+    event: Literal['invoice.voided']
+    event_id: str
+    created_at: str
+    occurred_at: str
+    org_id: str
+    data: InvoiceVoidedEventData
+
+
+class _AgencyRequired(TypedDict):
+    object: Literal['agency']
+
+
+class Agency(_AgencyRequired, total=False):
+    id: str
     name: str
-    voice: str
-    language: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
-    handoff_number: Any
-    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
-    call_flow: Any
+    status: str
+    client_cap: int
+    clients_used: int
 
 
-class AssistantSummary(TypedDict, total=False):
+class _AgencyClientRequired(TypedDict):
+    object: Literal['agency_client']
+    id: str
+    name: str
+    status: Literal['active', 'invited', 'suspended']
+
+
+class AgencyClient(_AgencyClientRequired, total=False):
+    plan: Optional[str]
+    suspended_reason: Optional[str]
+    suspended_at: Optional[str]
+    created_at: str
+    members: int
+    owner: Optional[Dict[str, Any]]
+    pending_invite: Optional[Dict[str, Any]]
+
+
+class AgencyClientCreatedInvite(TypedDict, total=False):
+    email: str
+    email_sent: bool
+
+
+class AgencyClientCreated(AgencyClient, total=False):
+    invite: AgencyClientCreatedInvite
+
+
+class _AgencyClientListRequired(TypedDict):
+    object: Literal['list']
+    data: List[AgencyClient]
+    has_more: bool
+
+
+class AgencyClientList(_AgencyClientListRequired, total=False):
+    next_cursor: Optional[str]
+    agency: Agency
+
+
+class _AgencyClientLimitsRequired(TypedDict):
+    object: Literal['agency_client_limits']
+
+
+class AgencyClientLimits(_AgencyClientLimitsRequired, total=False):
+    client_id: str
+    max_agents: Optional[int]
+    monthly_minutes: Optional[int]
+    monthly_spend_minor: Optional[int]
+
+
+class _AgencyClientLimitsListRequired(TypedDict):
+    object: Literal['list']
+    data: List[AgencyClientLimits]
+    has_more: bool
+
+
+class AgencyClientLimitsList(_AgencyClientLimitsListRequired, total=False):
+    next_cursor: Optional[str]
+
+
+class AgencyLimitsResultResultsItemError(TypedDict, total=False):
+    code: str
+    message: str
+
+
+class AgencyLimitsResultResultsItem(TypedDict, total=False):
+    client_id: str
+    ok: bool
+    limits: Dict[str, Any]
+    error: AgencyLimitsResultResultsItemError
+
+
+class _AgencyLimitsResultRequired(TypedDict):
+    object: Literal['agency_limits_result']
+
+
+class AgencyLimitsResult(_AgencyLimitsResultRequired, total=False):
+    updated: int
+    results: List[AgencyLimitsResultResultsItem]
+
+
+class _AgencyUsageRequired(TypedDict):
+    object: Literal['agency_usage']
+
+
+class AgencyUsage(_AgencyUsageRequired, total=False):
+    month: str
+    currency: str
+    clients: List[Dict[str, Any]]
+    totals: Dict[str, Any]
+
+
+class _AgencyTemplatesRequired(TypedDict):
+    object: Literal['agency_templates']
+
+
+class AgencyTemplates(_AgencyTemplatesRequired, total=False):
+    agents: List[Dict[str, Any]]
+    forms: List[Dict[str, Any]]
+
+
+class _AgencyTemplatePushRequired(TypedDict):
+    object: Literal['agency_template_push']
+
+
+class AgencyTemplatePush(_AgencyTemplatePushRequired, total=False):
+    id: str
+    status: str
+    results: List[Dict[str, Any]]
+
+
+class _AgencyTemplatePushListRequired(TypedDict):
+    object: Literal['list']
+    data: List[AgencyTemplatePush]
+    has_more: bool
+
+
+class AgencyTemplatePushList(_AgencyTemplatePushListRequired, total=False):
+    next_cursor: Optional[str]
+
+
+class _AgencySignupRequired(TypedDict):
+    object: Literal['agency_signup']
+
+
+class AgencySignup(_AgencySignupRequired, total=False):
+    id: str
+    company_name: str
+    contact_name: str
+    email: str
+    phone: Optional[str]
+    message: Optional[str]
+    host: str
+    status: Literal['pending', 'approved', 'rejected']
+    client_org_id: Optional[str]
+    created_at: str
+    client: AgencyClient
+    invite: Optional[Dict[str, Any]]
+
+
+class _AgencySignupListRequired(TypedDict):
+    object: Literal['list']
+    data: List[AgencySignup]
+    has_more: bool
+
+
+class AgencySignupList(_AgencySignupListRequired, total=False):
+    next_cursor: Optional[str]
+    enabled: bool
+
+
+class WhatsNewLeadsItemsItem(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+    source: Optional[str]
+    created_at: str
+
+
+class WhatsNewLeads(TypedDict, total=False):
+    new_leads: int
+    new_contacts: int
+    items: List[WhatsNewLeadsItemsItem]
+
+
+class WhatsNewCalls(TypedDict, total=False):
+    placed: int
+    answered: int
+    failed: int
+
+
+class WhatsNewCampaign(TypedDict, total=False):
     id: str
     name: Optional[str]
     status: Optional[str]
-
-
-class AssistantHandbookPersonality(TypedDict, total=False):
-    defaultToneEnabled: bool
-    defaultTone: Literal['professional', 'professional_conversational']
-    naturalFillerWords: bool
-    highEmpathy: bool
-
-
-class AssistantHandbookAccuracy(TypedDict, total=False):
-    echoVerification: bool
-    natoPhonetic: bool
-    speechNormalization: bool
-    smartMatching: bool
-
-
-class AssistantHandbookTrustSafety(TypedDict, total=False):
-    aiDisclosure: bool
-    scopeBoundaries: bool
-
-
-class AssistantHandbook(TypedDict, total=False):
-    "Agent handbook switches. The prompt text each one adds is the agent's own."
-    personality: AssistantHandbookPersonality
-    accuracy: AssistantHandbookAccuracy
-    trustSafety: AssistantHandbookTrustSafety
-
-
-class AssistantVariableUse(TypedDict, total=False):
-    name: str
-    found_in: List[str]
-
-
-class AssistantVariablesVariablesPostCallFieldsItem(TypedDict, total=False):
-    name: str
-    type: Optional[str]
-    description: Optional[str]
-    choices: List[str]
-
-
-class AssistantVariablesVariables(TypedDict, total=False):
-    placeholders: List[AssistantVariableUse]
-    dynamic_variables: List[AssistantVariableUse]
-    mapping: Dict[str, str]
-    mapping_enabled: bool
-    post_call_fields: List[AssistantVariablesVariablesPostCallFieldsItem]
-
-
-class AssistantVariables(TypedDict, total=False):
-    agent: AssistantSummary
-    variables: AssistantVariablesVariables
-
-
-class _UpdateAssistantVariablesRequestPostCallFieldsItemRequired(TypedDict):
-    name: str
-    type: Literal['Text', 'Selector', 'Yes/No', 'Number']
-
-
-class UpdateAssistantVariablesRequestPostCallFieldsItem(_UpdateAssistantVariablesRequestPostCallFieldsItemRequired, total=False):
-    description: str
-    choices: List[str]
-
-
-class UpdateAssistantVariablesRequest(TypedDict, total=False):
-    set_mapping: Dict[str, str]
-    remove_mapping: List[str]
-    mapping_enabled: bool
-    post_call_fields: List[UpdateAssistantVariablesRequestPostCallFieldsItem]
-
-
-class AssistantFlowSummaryNodesItem(TypedDict, total=False):
-    id: str
-    type: Optional[str]
-    label: Optional[str]
-
-
-AssistantFlowSummaryEdgesItem = TypedDict('AssistantFlowSummaryEdgesItem', {'from': 'str', 'to': 'str', 'label': 'Optional[str]'}, total=False)
-
-
-class AssistantFlowSummary(TypedDict, total=False):
-    "The call flow canvas, summarized. It runs instead of the prompt only when `enabled` is true."
-    enabled: bool
-    nodes: List[AssistantFlowSummaryNodesItem]
-    edges: List[AssistantFlowSummaryEdgesItem]
+    total_calls: int
+    completed_calls: int
+    failed_calls: int
+    stop_reason: Optional[str]
     updated_at: Optional[str]
 
 
-class AssistantSettingsKnowledgeItem(TypedDict, total=False):
-    name: str
-    type: Optional[str]
-    added: Optional[str]
+class WhatsNewCampaigns(TypedDict, total=False):
+    updated: int
+    completed: int
+    running: int
+    failed: int
+    items: List[WhatsNewCampaign]
 
 
-class AssistantSettings(TypedDict, total=False):
-    agent: AssistantSummary
-    handbook: AssistantHandbook
-    handbook_saved: bool
-    speech_settings: Optional[Dict[str, Any]]
-    flow: AssistantFlowSummary
-    task_settings: Dict[str, Any]
-    knowledge: List[AssistantSettingsKnowledgeItem]
+class WhatsNewFailures(TypedDict, total=False):
+    campaigns_failed: int
+    calls_failed: int
+    items: List[WhatsNewCampaign]
 
 
-class AssistantFlow(TypedDict, total=False):
-    agent: AssistantSummary
-    flow: AssistantFlowSummary
+class WhatsNewWallet(TypedDict, total=False):
+    credits: Optional[float]
+    currency: Optional[str]
+    low: bool
+    low_threshold: float
 
 
-class AssistantPostCallAnalysisQuestionsItemAnswersItem(TypedDict, total=False):
-    answer: Optional[str]
-    count: int
+class WhatsNewApprovalsItemsItem(TypedDict, total=False):
+    id: Optional[str]
+    title: Optional[str]
+    link: Optional[str]
+    created_at: str
 
 
-class AssistantPostCallAnalysisQuestionsItem(TypedDict, total=False):
-    question_name: str
-    question_type: Optional[str]
-    total_answers: int
-    needs_review: int
-    answers: List[AssistantPostCallAnalysisQuestionsItemAnswersItem]
+class WhatsNewApprovals(TypedDict, total=False):
+    "With a member's token: approvals waiting for that member. With an org API key: the org's pending API-key holds."
+    pending: int
+    items: List[WhatsNewApprovalsItemsItem]
 
 
-class AssistantPostCallAnalysis(TypedDict, total=False):
-    "An agent's post-call answers aggregated across its calls."
-    agent_id: str
-    calls_analyzed: int
-    questions: List[AssistantPostCallAnalysisQuestionsItem]
+class WhatsNew(TypedDict, total=False):
+    "What happened in the workspace since `since`, and what waits for you. A part is `null` when this server cannot read it."
+    object: Literal['whats_new']
+    since: str
+    until: str
+    since_clamped: bool
+    leads: Optional[WhatsNewLeads]
+    calls: Optional[WhatsNewCalls]
+    campaigns: Optional[WhatsNewCampaigns]
+    failures: WhatsNewFailures
+    wallet: Optional[WhatsNewWallet]
+    approvals: Optional[WhatsNewApprovals]
+    needs_you: List[str]
+    summary: str
+    empty: bool
 
 
-class DeletedAssistant(TypedDict):
-    id: str
-    deleted: Literal[True]
+class AlertSettingsChannelsItem(TypedDict, total=False):
+    channel: Literal['whatsapp', 'email', 'slack']
+    enabled: bool
+    digest_enabled: bool
+    digest_hour_local: int
+    timezone: Optional[str]
+    urgent_kinds: List[Literal['lead_received', 'campaign_failed', 'low_wallet', 'approval_waiting']]
+    saved: bool
+    slack_connected: bool
 
 
-class _CreateAssistantRequestRequired(TypedDict):
-    name: str
-    voice: str
+class AlertSettings(TypedDict, total=False):
+    object: Literal['alert_settings']
+    urgent_kinds_available: List[Literal['lead_received', 'campaign_failed', 'low_wallet', 'approval_waiting']]
+    channels: List[AlertSettingsChannelsItem]
 
 
-class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
-    "Only these fields are accepted; any other field returns `400 invalid_request`. Strings are trimmed."
-    language: Optional[str]
-    time_zone: Optional[str]
-    use_case: Optional[str]
-    identity_text: Optional[str]
-    style_guardrails: Optional[str]
-    response_guidelines: Optional[str]
-    begin_message: Optional[str]
-    system_prompt: Optional[str]
-    max_call_duration_minutes: Optional[Literal[1, 3, 5, 10, 15, 30, 60]]
-    idle_reminder_message: Optional[str]
-    idle_reminder_after_seconds: Optional[int]
-    end_call_on_silence_seconds: Optional[Literal[15, 20, 30, 45, 60, 90, 120]]
-    handoff_number: Any
-    post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
-    call_flow: Any
+class _AlertSettingsUpdateChannelsItemRequired(TypedDict):
+    channel: Literal['whatsapp', 'email', 'slack']
+
+
+class AlertSettingsUpdateChannelsItem(_AlertSettingsUpdateChannelsItemRequired, total=False):
+    enabled: bool
+    digest_enabled: bool
+    digest_hour_local: int
+    timezone: Optional[str]
+    urgent_kinds: List[Literal['lead_received', 'campaign_failed', 'low_wallet', 'approval_waiting']]
+    slack_webhook_url: Optional[str]
+
+
+class AlertSettingsUpdate(TypedDict):
+    channels: List[AlertSettingsUpdateChannelsItem]
 
 
 class _CampaignContactInputRequired(TypedDict):
@@ -1760,123 +2651,6 @@ class AddKnowledgeBaseDocumentBody2(TypedDict):
 class AddKnowledgeBaseDocumentResponse(TypedDict):
     success: Literal[True]
     data: KnowledgeBaseDocument
-
-
-class GetAssistantPostCallAnalysisResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantPostCallAnalysis
-
-
-class _GenerateAssistantBodyRequired(TypedDict):
-    brief: str
-
-
-class GenerateAssistantBody(_GenerateAssistantBodyRequired, total=False):
-    voice: str
-    language: str
-
-
-class GenerateAssistantResponse(TypedDict):
-    success: Literal[True]
-    data: Assistant
-
-
-class GetAssistantFlowResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantFlow
-
-
-class EnableAssistantFlowResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantFlow
-
-
-class DisableAssistantFlowResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantFlow
-
-
-class GetAssistantSettingsResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantSettings
-
-
-class GetAssistantVariablesResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantVariables
-
-
-class UpdateAssistantVariablesResponse(TypedDict):
-    success: Literal[True]
-    data: AssistantVariables
-
-
-class UpdateAssistantHandbookBody(TypedDict):
-    handbook: Dict[str, Any]
-
-
-class UpdateAssistantHandbookResponseData(TypedDict, total=False):
-    agent: AssistantSummary
-    handbook: AssistantHandbook
-    schema_version: int
-
-
-class UpdateAssistantHandbookResponse(TypedDict):
-    success: Literal[True]
-    data: UpdateAssistantHandbookResponseData
-
-
-class UpdateAssistantSpeechSettingsBody(TypedDict):
-    speech_settings: Dict[str, Any]
-
-
-class UpdateAssistantSpeechSettingsResponseData(TypedDict, total=False):
-    agent: AssistantSummary
-    speech_settings: Optional[Dict[str, Any]]
-
-
-class UpdateAssistantSpeechSettingsResponse(TypedDict):
-    success: Literal[True]
-    data: UpdateAssistantSpeechSettingsResponseData
-
-
-class UpdateAssistantDraftResponse(TypedDict):
-    success: Literal[True]
-    data: Assistant
-
-
-class DuplicateAssistantBody(TypedDict, total=False):
-    name: str
-
-
-class DuplicateAssistantResponse(TypedDict):
-    success: Literal[True]
-    data: Assistant
-
-
-class GetAssistantShareLinkResponse(TypedDict):
-    success: Literal[True]
-    data: Any
-
-
-class CreateAssistantShareLinkResponse200(TypedDict):
-    success: Literal[True]
-    data: AssistantShareLink
-
-
-class CreateAssistantShareLinkResponse201(TypedDict):
-    success: Literal[True]
-    data: AssistantShareLink
-
-
-class GetAssistantStatsResponse(TypedDict):
-    success: Literal[True]
-    data: Dict[str, Any]
-
-
-class GetAssistantOutcomesResponse(TypedDict):
-    success: Literal[True]
-    data: Dict[str, Any]
 
 
 class ListVoicesResponse(TypedDict):
@@ -2018,6 +2792,11 @@ class GetDeploymentAnalyticsResponse(TypedDict):
     data: DeploymentAnalytics
 
 
+class GetAssistantPostCallAnalysisResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantPostCallAnalysis
+
+
 class ListDoNotCallResponse(TypedDict):
     success: Literal[True]
     data: List[DoNotCallEntry]
@@ -2049,6 +2828,18 @@ class AddDoNotCallResponse201(TypedDict):
 class RemoveDoNotCallResponse(TypedDict):
     success: Literal[True]
     removed_sources: List[str]
+
+
+class ListMyOrganizationsResponseDataItem(TypedDict):
+    id: str
+    name: Optional[str]
+    role: Optional[str]
+
+
+class ListMyOrganizationsResponse(TypedDict):
+    data: List[ListMyOrganizationsResponseDataItem]
+    next_cursor: Any
+    has_more: Literal[False]
 
 
 class ListRecordKindsResponse(TypedDict):
@@ -2150,6 +2941,10 @@ class DraftAgentBody(_DraftAgentBodyRequired, total=False):
     language: str
 
 
+class RenameAgentBody(TypedDict):
+    name: str
+
+
 class _SaveAgentDraftBodyRequired(TypedDict):
     draft: Dict[str, Any]
 
@@ -2165,6 +2960,7 @@ class TestAgentBody(TypedDict, total=False):
     participants: List[Dict[str, Any]]
     memory: Dict[str, Any]
     trigger: Dict[str, Any]
+    real_model: bool
 
 
 class GetChatConversationResponse(TypedDict):
@@ -2181,6 +2977,145 @@ class SendChatMessageResponse(TypedDict, total=False):
 
 class ListChatContactsResponse(ChatList, total=False):
     total: Optional[int]
+
+
+class _GenerateAssistantBodyRequired(TypedDict):
+    brief: str
+
+
+class GenerateAssistantBody(_GenerateAssistantBodyRequired, total=False):
+    voice: str
+    language: str
+
+
+class GenerateAssistantResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class GetAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class EnableAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class DisableAssistantFlowResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantFlow
+
+
+class GetAssistantSettingsResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantSettings
+
+
+class GetAssistantVariablesResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantVariables
+
+
+class UpdateAssistantVariablesResponse(TypedDict):
+    success: Literal[True]
+    data: AssistantVariables
+
+
+class UpdateAssistantHandbookBody(TypedDict):
+    handbook: Dict[str, Any]
+
+
+class UpdateAssistantHandbookResponseData(TypedDict, total=False):
+    agent: AssistantSummary
+    handbook: AssistantHandbook
+    schema_version: int
+
+
+class UpdateAssistantHandbookResponse(TypedDict):
+    success: Literal[True]
+    data: UpdateAssistantHandbookResponseData
+
+
+class UpdateAssistantSpeechSettingsBody(TypedDict):
+    speech_settings: Dict[str, Any]
+
+
+class UpdateAssistantSpeechSettingsResponseData(TypedDict, total=False):
+    agent: AssistantSummary
+    speech_settings: Optional[Dict[str, Any]]
+
+
+class UpdateAssistantSpeechSettingsResponse(TypedDict):
+    success: Literal[True]
+    data: UpdateAssistantSpeechSettingsResponseData
+
+
+class UpdateAssistantDraftResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class DuplicateAssistantBody(TypedDict, total=False):
+    name: str
+
+
+class DuplicateAssistantResponse(TypedDict):
+    success: Literal[True]
+    data: Assistant
+
+
+class GetAssistantShareLinkResponse(TypedDict):
+    success: Literal[True]
+    data: Any
+
+
+class CreateAssistantShareLinkResponse200(TypedDict):
+    success: Literal[True]
+    data: AssistantShareLink
+
+
+class CreateAssistantShareLinkResponse201(TypedDict):
+    success: Literal[True]
+    data: AssistantShareLink
+
+
+class GetAssistantStatsResponse(TypedDict):
+    success: Literal[True]
+    data: Dict[str, Any]
+
+
+class GetAssistantOutcomesResponse(TypedDict):
+    success: Literal[True]
+    data: Dict[str, Any]
+
+
+class PublishAssistantBody(TypedDict, total=False):
+    note: str
+
+
+class PublishAssistantResponseDataAgent(TypedDict, total=False):
+    id: str
+    name: Optional[str]
+    status: Optional[str]
+
+
+class PublishAssistantResponseDataVersion2(TypedDict, total=False):
+    id: str
+    version_no: Optional[int]
+    created_at: Optional[str]
+
+
+class PublishAssistantResponseData(TypedDict):
+    agent: PublishAssistantResponseDataAgent
+    version: Any
+    already_live: bool
+
+
+class PublishAssistantResponse(TypedDict):
+    success: Literal[True]
+    data: PublishAssistantResponseData
 
 
 class ListSalesProspectsResponse(ChatList, total=False):
@@ -2202,6 +3137,25 @@ class SkipSalesDraftBody(TypedDict, total=False):
 
 class ListSalesThreadsResponse(ChatList, total=False):
     total: Optional[int]
+
+
+class _DryRunCrmStageGateBodyRequired(TypedDict):
+    stage: str
+
+
+class DryRunCrmStageGateBody(_DryRunCrmStageGateBodyRequired, total=False):
+    gate: Dict[str, Any]
+    contact_ids: List[str]
+    heading_in: bool
+
+
+class SimulateCrmJourneyBody(TypedDict, total=False):
+    record_id: str
+    scenario: Dict[str, Any]
+    plan: Dict[str, Any]
+    pipeline_id: str
+    from_stage: str
+    assume: Literal['sent_forms_submitted', 'none']
 
 
 class _SearchCrmRecordsBodyRequired(TypedDict):
@@ -2314,6 +3268,7 @@ class CreateCrmFollowUpBody(_CreateCrmFollowUpBodyRequired, total=False):
     note: str
     priority: str
     assigneeId: str
+    crm_case_id: str
 
 
 class UpdateCrmFollowUpBody(TypedDict, total=False):
@@ -2451,3 +3406,838 @@ class TestChatAgentBody(_TestChatAgentBodyRequired, total=False):
     channel: str
     session: str
 
+
+class _ListCrmCasesResponseRequired(TypedDict):
+    data: List[CrmCaseSummary]
+    next_cursor: Optional[str]
+    has_more: bool
+
+
+class ListCrmCasesResponse(_ListCrmCasesResponseRequired, total=False):
+    total_count: int
+
+
+class CreateCrmCaseBodyPartiesItemNewContact(TypedDict, total=False):
+    "A new contact to add instead of `contact_id`."
+    name: str
+    phone: str
+    email: str
+
+
+class CreateCrmCaseBodyPartiesItem(TypedDict, total=False):
+    contact_id: str
+    new_contact: CreateCrmCaseBodyPartiesItemNewContact
+    role: str
+    label: str
+
+
+class _CreateCrmCaseBodyRequired(TypedDict):
+    record_id: str
+
+
+class CreateCrmCaseBody(_CreateCrmCaseBodyRequired, total=False):
+    title: str
+    case_type_key: str
+    pipeline_key: str
+    stage: str
+    substatus: Optional[str]
+    close_reason: Optional[str]
+    owner_id: Optional[str]
+    parties: List[CreateCrmCaseBodyPartiesItem]
+
+
+class ListCrmPipelinesResponse(TypedDict):
+    pipelines: List[CrmPipeline]
+
+
+class UpdateCrmCaseBody(TypedDict, total=False):
+    title: Optional[str]
+    case_type_key: Optional[str]
+    owner_id: Optional[str]
+    custom_fields: Dict[str, Any]
+
+
+class _MoveCrmCaseStageBodyRequired(TypedDict):
+    stage: str
+
+
+class MoveCrmCaseStageBody(_MoveCrmCaseStageBodyRequired, total=False):
+    substatus: Optional[str]
+    close_reason: Optional[str]
+
+
+class _ListCrmCaseFollowUpsResponseRequired(TypedDict):
+    data: List[Dict[str, Any]]
+    next_cursor: Optional[str]
+    has_more: bool
+
+
+class ListCrmCaseFollowUpsResponse(_ListCrmCaseFollowUpsResponseRequired, total=False):
+    total_count: int
+
+
+class ListCrmCasePartiesResponse(TypedDict):
+    parties: List[CrmCaseParty]
+
+
+class AddCrmCasePartyBodyNewContact(TypedDict, total=False):
+    "A new contact to add instead of `contact_id`."
+    name: str
+    phone: str
+    email: str
+
+
+class AddCrmCasePartyBody(TypedDict, total=False):
+    contact_id: str
+    new_contact: AddCrmCasePartyBodyNewContact
+    role: str
+    label: Optional[str]
+    relation: str
+
+
+class UpdateCrmCasePartyBody(TypedDict, total=False):
+    role: str
+    label: Optional[str]
+    portal_access: Literal['none', 'view', 'upload']
+
+
+class RemoveCrmCasePartyResponse(TypedDict, total=False):
+    success: bool
+
+
+class ListCrmRecordCasesResponse(TypedDict):
+    cases: List[CrmCaseSummary]
+
+
+class ListCrmRecordRelationsResponse(TypedDict):
+    relations: List[ContactRelation]
+
+
+class LinkCrmRecordRelationBodyNewContact(TypedDict, total=False):
+    "A new contact to add instead of `contact_id`."
+    name: str
+    phone: str
+    email: str
+
+
+class _LinkCrmRecordRelationBodyRequired(TypedDict):
+    relation: str
+
+
+class LinkCrmRecordRelationBody(_LinkCrmRecordRelationBodyRequired, total=False):
+    related_contact_id: str
+    new_contact: LinkCrmRecordRelationBodyNewContact
+
+
+class UnlinkCrmRecordRelationResponse(TypedDict, total=False):
+    success: bool
+
+
+class _RecordInvoicePaymentBodyRequired(TypedDict):
+    amount_minor: int
+    method: Literal['bank', 'upi', 'cash', 'cheque', 'other']
+
+
+class RecordInvoicePaymentBody(_RecordInvoicePaymentBodyRequired, total=False):
+    reference: str
+    received_at: str
+    notes: str
+
+
+class SetInvoiceCaseBody(TypedDict):
+    crm_case_id: Optional[str]
+
+
+class CreateAgencyClientBody(TypedDict):
+    name: str
+    owner_email: str
+
+
+class SuspendAgencyClientBody(TypedDict, total=False):
+    reason: str
+
+
+class SetAgencyClientLimitsBody(TypedDict, total=False):
+    "Partial caps; `null` clears one."
+    max_agents: Optional[int]
+    monthly_minutes: Optional[int]
+    monthly_spend_minor: Optional[int]
+
+
+class PatchAgencyClientLimitsBody(TypedDict, total=False):
+    "Partial caps; `null` clears one."
+    max_agents: Optional[int]
+    monthly_minutes: Optional[int]
+    monthly_spend_minor: Optional[int]
+
+
+class SetAgencyLimitsBodyLimits(TypedDict, total=False):
+    "Partial caps; `null` clears one."
+    max_agents: Optional[int]
+    monthly_minutes: Optional[int]
+    monthly_spend_minor: Optional[int]
+
+
+class SetAgencyLimitsBody(TypedDict):
+    client_ids: Union[Literal['all'], List[str]]
+    limits: SetAgencyLimitsBodyLimits
+
+
+class PushAgencyTemplateBody(TypedDict):
+    source_kind: Literal['agent', 'form']
+    source_id: str
+    client_ids: List[str]
+
+
+class RejectAgencySignupBody(TypedDict, total=False):
+    reason: str
+
+
+class SettingsSetMemberRoleBody(TypedDict):
+    role: Literal['ADMIN', 'SUPERVISOR', 'USER', 'VIEWER']
+
+
+class ListHandoffsResponseDataItemRef(TypedDict, total=False):
+    "What the hand-off made, e.g. `{type: integration_connection, id}` or `{type: razorpay_payment_link, id}`."
+    type: str
+    id: str
+
+
+class ListHandoffsResponseDataItem(TypedDict, total=False):
+    object: Literal['handoff']
+    id: str
+    kind: Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']
+    provider: Optional[str]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    ref: Optional[ListHandoffsResponseDataItemRef]
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+
+
+class ListHandoffsResponse(TypedDict, total=False):
+    object: Literal['list']
+    data: List[ListHandoffsResponseDataItem]
+    has_more: bool
+
+
+class _CreateHandoffBodyRequired(TypedDict):
+    kind: Literal['connect', 'checkout', 'whatsapp_signup', 'plan_change']
+
+
+class CreateHandoffBody(_CreateHandoffBodyRequired, total=False):
+    provider: str
+    connection_id: str
+    label: str
+    purpose: Literal['wallet_topup']
+    credits: int
+    amount_minor: int
+    currency: str
+    plan: Literal['starter', 'pro', 'growth']
+    period: Literal['monthly', 'annual']
+
+
+class CreateHandoffResponseRef(TypedDict, total=False):
+    "What the hand-off made, e.g. `{type: integration_connection, id}` or `{type: razorpay_payment_link, id}`."
+    type: str
+    id: str
+
+
+class CreateHandoffResponse(TypedDict, total=False):
+    object: Literal['handoff']
+    id: str
+    kind: Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']
+    provider: Optional[str]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    ref: Optional[CreateHandoffResponseRef]
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+    url: Optional[str]
+    url_returned: Literal['once']
+    amount: Dict[str, Any]
+    status_polling: str
+
+
+class GetHandoffResponseRef(TypedDict, total=False):
+    "What the hand-off made, e.g. `{type: integration_connection, id}` or `{type: razorpay_payment_link, id}`."
+    type: str
+    id: str
+
+
+class GetHandoffResponse(TypedDict, total=False):
+    object: Literal['handoff']
+    id: str
+    kind: Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']
+    provider: Optional[str]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    ref: Optional[GetHandoffResponseRef]
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+
+
+class _SendPaymentLinkBodyRequired(TypedDict):
+    purpose: Literal['wallet_topup', 'plan_change']
+
+
+class SendPaymentLinkBody(_SendPaymentLinkBodyRequired, total=False):
+    credits: int
+    plan_key: str
+    send_to: Literal['auto', 'whatsapp', 'email', 'both']
+
+
+class SendPaymentLinkResponseDelivery(TypedDict, total=False):
+    send_to: str
+    whatsapp: str
+    email: str
+    whatsapp_to: Optional[str]
+    email_to: Optional[str]
+
+
+class SendPaymentLinkResponse(TypedDict, total=False):
+    object: Literal['payment_link']
+    handoff_id: str
+    purpose: Literal['wallet_topup', 'plan_change']
+    amount: float
+    amount_minor: int
+    amount_text: str
+    currency: str
+    details: Dict[str, Any]
+    expires_at: str
+    link_url: Optional[str]
+    delivery: SendPaymentLinkResponseDelivery
+    poll: str
+
+
+class CreateUploadBodyTarget(TypedDict, total=False):
+    contact_id: str
+    phone: str
+    doc_type: str
+    agent_id: str
+
+
+class _CreateUploadBodyRequired(TypedDict):
+    purpose: Literal['contact_file', 'knowledge_document', 'import_csv', 'logo']
+    filename: str
+    content_type: str
+    size_bytes: int
+
+
+class CreateUploadBody(_CreateUploadBodyRequired, total=False):
+    target: CreateUploadBodyTarget
+
+
+class CreateUploadResponse(TypedDict, total=False):
+    object: Literal['upload']
+    id: str
+    purpose: Literal['contact_file', 'knowledge_document', 'import_csv', 'logo']
+    filename: Optional[str]
+    content_type: Optional[str]
+    size_bytes: Optional[int]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+    upload_url: Optional[str]
+    upload_method: Literal['PUT']
+    upload_headers: Dict[str, str]
+    upload_expires_at: str
+    url_returned: Literal['once']
+
+
+class GetUploadResponse(TypedDict, total=False):
+    object: Literal['upload']
+    id: str
+    purpose: Literal['contact_file', 'knowledge_document', 'import_csv', 'logo']
+    filename: Optional[str]
+    content_type: Optional[str]
+    size_bytes: Optional[int]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+
+
+class CompleteUploadResponse(TypedDict, total=False):
+    object: Literal['upload']
+    id: str
+    purpose: Literal['contact_file', 'knowledge_document', 'import_csv', 'logo']
+    filename: Optional[str]
+    content_type: Optional[str]
+    size_bytes: Optional[int]
+    status: Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']
+    result: Dict[str, Any]
+    error_code: Optional[str]
+    expires_at: Optional[str]
+    completed_at: Optional[str]
+    created_at: Optional[str]
+
+
+class _CreateTestCallBodyRequired(TypedDict):
+    agent_id: str
+    to_number: str
+
+
+class CreateTestCallBody(_CreateTestCallBodyRequired, total=False):
+    from_number: str
+
+
+class CreateTestCallResponse(TypedDict, total=False):
+    object: Literal['test_call']
+    id: str
+    status: str
+    agent_id: str
+    to_number: str
+    warnings: Optional[List[Any]]
+
+
+class GetTestCallResponseAnalysis(TypedDict, total=False):
+    status: Optional[str]
+    answers: Any
+    message: Optional[str]
+
+
+class GetTestCallResponse(TypedDict, total=False):
+    object: Literal['test_call']
+    id: str
+    status: str
+    duration_seconds: Optional[int]
+    verdict: Literal['in_progress', 'connected', 'no_answer', 'failed']
+    reasons: List[str]
+    transcript: Optional[List[Dict[str, Any]]]
+    analysis: Optional[GetTestCallResponseAnalysis]
+    created_at: Optional[str]
+
+
+class CreatePreviewBody(TypedDict):
+    kind: Literal['agent', 'form', 'email_template']
+    id: str
+
+
+class CreatePreviewResponse(TypedDict, total=False):
+    object: Literal['preview']
+    kind: Literal['agent', 'form', 'email_template']
+    id: str
+    url: str
+    via: Literal['share_link', 'signed']
+    preview_id: str
+    expires_at: Optional[str]
+
+
+class GetWorkspaceMapResponse(TypedDict, total=False):
+    object: Literal['workspace_map']
+    generated_at: str
+    omitted: List[str]
+    unreadable: List[str]
+    see_also: Dict[str, str]
+
+
+class ExplainWhyResponse(TypedDict, total=False):
+    object: Literal['explanation']
+    kind: Literal['call', 'message', 'follow_up', 'stage_move']
+    outcome: str
+    summary: str
+    blocking: List[Dict[str, Any]]
+    checks: List[Dict[str, Any]]
+    subject: Dict[str, Any]
+
+
+class ListAiNotesResponseDataItemAuthor(TypedDict, total=False):
+    kind: Literal['member', 'org_api_key']
+    name: str
+    role: str
+
+
+class ListAiNotesResponseDataItem(TypedDict, total=False):
+    id: str
+    object: Literal['ai_note']
+    topic: str
+    body: str
+    visibility: Literal['org', 'private']
+    pinned: bool
+    written_by: Literal['member', 'org_api_key']
+    author: ListAiNotesResponseDataItemAuthor
+    mine: bool
+    untrusted: Literal[True]
+    envelope: str
+    created_at: Optional[str]
+    updated_at: Optional[str]
+
+
+class ListAiNotesResponse(TypedDict, total=False):
+    object: Literal['list']
+    notice: str
+    data: List[ListAiNotesResponseDataItem]
+    has_more: bool
+
+
+class _CreateAiNoteBodyRequired(TypedDict):
+    body: str
+
+
+class CreateAiNoteBody(_CreateAiNoteBodyRequired, total=False):
+    topic: str
+    visibility: Literal['org', 'private']
+    pinned: bool
+
+
+class CreateAiNoteResponseAuthor(TypedDict, total=False):
+    kind: Literal['member', 'org_api_key']
+    name: str
+    role: str
+
+
+class CreateAiNoteResponse(TypedDict, total=False):
+    id: str
+    object: Literal['ai_note']
+    topic: str
+    body: str
+    visibility: Literal['org', 'private']
+    pinned: bool
+    written_by: Literal['member', 'org_api_key']
+    author: CreateAiNoteResponseAuthor
+    mine: bool
+    untrusted: Literal[True]
+    envelope: str
+    created_at: Optional[str]
+    updated_at: Optional[str]
+
+
+class UpdateAiNoteBody(TypedDict, total=False):
+    body: str
+    topic: str
+    visibility: Literal['org', 'private']
+    pinned: bool
+
+
+class UpdateAiNoteResponseAuthor(TypedDict, total=False):
+    kind: Literal['member', 'org_api_key']
+    name: str
+    role: str
+
+
+class UpdateAiNoteResponse(TypedDict, total=False):
+    id: str
+    object: Literal['ai_note']
+    topic: str
+    body: str
+    visibility: Literal['org', 'private']
+    pinned: bool
+    written_by: Literal['member', 'org_api_key']
+    author: UpdateAiNoteResponseAuthor
+    mine: bool
+    untrusted: Literal[True]
+    envelope: str
+    created_at: Optional[str]
+    updated_at: Optional[str]
+
+
+class ForgetAiNoteResponse(TypedDict, total=False):
+    id: str
+    object: Literal['ai_note']
+    forgotten: Literal[True]
+
+
+class ListSetupTemplatesResponseDataItem(TypedDict, total=False):
+    key: str
+    object: Literal['setup_template']
+    label: str
+    description: str
+    asks: List[Any]
+    version: Any
+
+
+class ListSetupTemplatesResponse(TypedDict, total=False):
+    object: Literal['list']
+    data: List[ListSetupTemplatesResponseDataItem]
+
+
+class GetSetupTemplateResponse(TypedDict, total=False):
+    key: str
+    object: Literal['setup_template']
+    label: str
+    description: str
+    asks: List[Any]
+    version: Any
+
+
+class PreviewSetupTemplateBody(TypedDict, total=False):
+    ref_prefix: str
+    plain_words: bool
+    locale: str
+
+
+class PreviewSetupTemplateResponseChangesItem(TypedDict, total=False):
+    type: Optional[str]
+    key: Optional[str]
+    label: Optional[str]
+    stage: Any
+
+
+class PreviewSetupTemplateResponse(TypedDict, total=False):
+    object: Literal['setup_template_preview']
+    template: str
+    dry_run: Literal[True]
+    changes: List[PreviewSetupTemplateResponseChangesItem]
+    nothing_to_add: bool
+    how_to_apply: str
+
+
+class _FlowAgentSetupBodyRequired(TypedDict):
+    agent: Dict[str, Any]
+
+
+class FlowAgentSetupBody(_FlowAgentSetupBodyRequired, total=False):
+    dry_run: bool
+    handbook: Dict[str, Any]
+    knowledge_base: List[Dict[str, Any]]
+    speech_settings: Dict[str, Any]
+    enable_flow: bool
+    phone_number: Dict[str, Any]
+
+
+class FlowAgentSetupResponseChecksItem(TypedDict, total=False):
+    check: str
+    ok: Optional[bool]
+    checked: bool
+    detail: Any
+
+
+class FlowAgentSetupResponseStepsItemError(TypedDict, total=False):
+    code: str
+    message: Optional[str]
+
+
+class FlowAgentSetupResponseStepsItemApproval(TypedDict, total=False):
+    approval_id: Optional[str]
+    approve_url: Optional[str]
+    expires_at: Optional[str]
+
+
+class FlowAgentSetupResponseStepsItem(TypedDict, total=False):
+    step: str
+    method: str
+    path: str
+    body: Any
+    why: str
+    costs_money: bool
+    status: Literal['planned', 'blocked', 'done', 'pending_approval', 'failed', 'not_run']
+    http_status: int
+    result: Any
+    error: FlowAgentSetupResponseStepsItemError
+    approval: FlowAgentSetupResponseStepsItemApproval
+
+
+class FlowAgentSetupResponse(TypedDict, total=False):
+    flow: Literal['agent_setup', 'contact_import', 'campaign_launch', 'workspace_setup']
+    dry_run: bool
+    status: Literal['planned', 'blocked', 'pending_approval', 'failed', 'done']
+    checks: List[FlowAgentSetupResponseChecksItem]
+    blocked_by: List[str]
+    steps: List[FlowAgentSetupResponseStepsItem]
+    agent_id: str
+    next: str
+
+
+class _FlowContactImportBodyRequired(TypedDict):
+    rows: List[Any]
+
+
+class FlowContactImportBody(_FlowContactImportBodyRequired, total=False):
+    dry_run: bool
+    headers: List[str]
+    mapping: Dict[str, Any]
+    kind: str
+    first_row: Any
+
+
+class FlowContactImportResponseChecksItem(TypedDict, total=False):
+    check: str
+    ok: Optional[bool]
+    checked: bool
+    detail: Any
+
+
+class FlowContactImportResponseStepsItemError(TypedDict, total=False):
+    code: str
+    message: Optional[str]
+
+
+class FlowContactImportResponseStepsItemApproval(TypedDict, total=False):
+    approval_id: Optional[str]
+    approve_url: Optional[str]
+    expires_at: Optional[str]
+
+
+class FlowContactImportResponseStepsItem(TypedDict, total=False):
+    step: str
+    method: str
+    path: str
+    body: Any
+    why: str
+    costs_money: bool
+    status: Literal['planned', 'blocked', 'done', 'pending_approval', 'failed', 'not_run']
+    http_status: int
+    result: Any
+    error: FlowContactImportResponseStepsItemError
+    approval: FlowContactImportResponseStepsItemApproval
+
+
+class FlowContactImportResponse(TypedDict, total=False):
+    flow: Literal['agent_setup', 'contact_import', 'campaign_launch', 'workspace_setup']
+    dry_run: bool
+    status: Literal['planned', 'blocked', 'pending_approval', 'failed', 'done']
+    checks: List[FlowContactImportResponseChecksItem]
+    blocked_by: List[str]
+    steps: List[FlowContactImportResponseStepsItem]
+    agent_id: str
+    next: str
+
+
+class _FlowCampaignLaunchBodyRequired(TypedDict):
+    agent_id: str
+    phone_number_id: str
+    audience_id: str
+
+
+class FlowCampaignLaunchBody(_FlowCampaignLaunchBodyRequired, total=False):
+    dry_run: bool
+    schedule: Optional[Dict[str, Any]]
+    recording_enabled: bool
+    max_parallel_calls: int
+
+
+class FlowCampaignLaunchResponseChecksItem(TypedDict, total=False):
+    check: str
+    ok: Optional[bool]
+    checked: bool
+    detail: Any
+
+
+class FlowCampaignLaunchResponseStepsItemError(TypedDict, total=False):
+    code: str
+    message: Optional[str]
+
+
+class FlowCampaignLaunchResponseStepsItemApproval(TypedDict, total=False):
+    approval_id: Optional[str]
+    approve_url: Optional[str]
+    expires_at: Optional[str]
+
+
+class FlowCampaignLaunchResponseStepsItem(TypedDict, total=False):
+    step: str
+    method: str
+    path: str
+    body: Any
+    why: str
+    costs_money: bool
+    status: Literal['planned', 'blocked', 'done', 'pending_approval', 'failed', 'not_run']
+    http_status: int
+    result: Any
+    error: FlowCampaignLaunchResponseStepsItemError
+    approval: FlowCampaignLaunchResponseStepsItemApproval
+
+
+class FlowCampaignLaunchResponse(TypedDict, total=False):
+    flow: Literal['agent_setup', 'contact_import', 'campaign_launch', 'workspace_setup']
+    dry_run: bool
+    status: Literal['planned', 'blocked', 'pending_approval', 'failed', 'done']
+    checks: List[FlowCampaignLaunchResponseChecksItem]
+    blocked_by: List[str]
+    steps: List[FlowCampaignLaunchResponseStepsItem]
+    agent_id: str
+    next: str
+
+
+class _FlowWorkspaceSetupBodyInvitationsItemRequired(TypedDict):
+    email: str
+
+
+class FlowWorkspaceSetupBodyInvitationsItem(_FlowWorkspaceSetupBodyInvitationsItemRequired, total=False):
+    role: str
+
+
+class FlowWorkspaceSetupBody(TypedDict, total=False):
+    dry_run: bool
+    name: str
+    profile: Dict[str, Any]
+    timezone: str
+    invitations: List[FlowWorkspaceSetupBodyInvitationsItem]
+
+
+class FlowWorkspaceSetupResponseChecksItem(TypedDict, total=False):
+    check: str
+    ok: Optional[bool]
+    checked: bool
+    detail: Any
+
+
+class FlowWorkspaceSetupResponseStepsItemError(TypedDict, total=False):
+    code: str
+    message: Optional[str]
+
+
+class FlowWorkspaceSetupResponseStepsItemApproval(TypedDict, total=False):
+    approval_id: Optional[str]
+    approve_url: Optional[str]
+    expires_at: Optional[str]
+
+
+class FlowWorkspaceSetupResponseStepsItem(TypedDict, total=False):
+    step: str
+    method: str
+    path: str
+    body: Any
+    why: str
+    costs_money: bool
+    status: Literal['planned', 'blocked', 'done', 'pending_approval', 'failed', 'not_run']
+    http_status: int
+    result: Any
+    error: FlowWorkspaceSetupResponseStepsItemError
+    approval: FlowWorkspaceSetupResponseStepsItemApproval
+
+
+class FlowWorkspaceSetupResponse(TypedDict, total=False):
+    flow: Literal['agent_setup', 'contact_import', 'campaign_launch', 'workspace_setup']
+    dry_run: bool
+    status: Literal['planned', 'blocked', 'pending_approval', 'failed', 'done']
+    checks: List[FlowWorkspaceSetupResponseChecksItem]
+    blocked_by: List[str]
+    steps: List[FlowWorkspaceSetupResponseStepsItem]
+    agent_id: str
+    next: str
+
+
+class _RevokePreviewResponseRequired(TypedDict):
+    object: Literal['preview']
+    id: str
+    revoked: Literal[True]
+    was_live: bool
+
+
+class RevokePreviewResponse(_RevokePreviewResponseRequired, total=False):
+    kind: Optional[Literal['agent', 'form', 'email_template']]
+
+
+class _DecideRevenueItemBodyRequired(TypedDict):
+    answer: Literal['task_only', 'dismiss']
+
+
+class DecideRevenueItemBody(_DecideRevenueItemBodyRequired, total=False):
+    reason: str
+    comment: str
+
+
+CrmCaseRef = Optional[CrmCaseRef2]

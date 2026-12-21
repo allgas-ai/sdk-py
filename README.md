@@ -1,8 +1,8 @@
 # allgas Python SDK
 
 Python client for the [allgas API](https://www.allgas.ai/docs) (`https://api.allgas.ai/api/v1`): calls, assistants,
-voices, phone numbers, audiences, campaigns, wallet, do-not-call, CRM records, Operator cases, approvals, agents and
-chat.
+voices, phone numbers, audiences, campaigns, wallet, do-not-call, CRM, Operator cases, approvals, agents, chat,
+workspace settings, integrations and more.
 
 - Sync (`Allgas`) and async (`AsyncAllgas`) clients on [httpx](https://www.python-httpx.org/), the only dependency.
 - Typed: every request body, query parameter and response in the spec is a `TypedDict` (`allgas.types`), generated
@@ -97,12 +97,12 @@ replace `Authorization`.
 
 | Attribute | Methods |
 | --- | --- |
-| `calls` | `create`, `list`, `list_all`, `retrieve` |
+| `calls` | `create`, `list`, `list_all`, `retrieve`, `get_recording_url` |
 | `assistants` | `list`, `list_all`, `create`, `retrieve`, `update`, `delete`, `list_knowledge_base`, `add_knowledge_base_document`, `post_call_analysis` |
 | `voices` | `list`, `list_all`, `retrieve` |
 | `phone_numbers` | `list`, `list_all`, `search_available`, `rent`, `retrieve`, `release` |
 | `audiences` | `list`, `list_all`, `create`, `retrieve`, `archive`, `list_contacts`, `list_all_contacts`, `add_contacts`, `remove_contact` |
-| `deployments` | `list`, `list_all`, `create_outbound`, `create_inbound`, `retrieve`, `stop`, `stop_inbound`, `analytics` |
+| `deployments` | `list`, `list_all`, `create_outbound`, `create_inbound`, `retrieve`, `stop`, `add_contacts`, `stop_inbound`, `analytics` |
 | `wallet` | `retrieve`, `list_transactions`, `list_all_transactions` |
 | `do_not_call` | `list`, `list_all`, `add`, `remove` |
 | `contacts` | `list`, `list_all`, `create`, `retrieve`, `update`, `timeline`, `timeline_all`, `add_note`, `list_kinds`, `list_fields` |
@@ -114,26 +114,40 @@ replace `Authorization`.
 ### Coverage
 
 <!-- generated:coverage:start (scripts/generate.py; do not edit by hand) -->
-The SDK covers **166 of 166** operations in the spec (Allgas API v1):
-73 through the hand-written methods above and 93 through generated ones, listed here.
+The SDK covers **332 of 332** operations in the spec (Allgas API v1):
+74 through the hand-written methods above and 258 through generated ones, listed here.
 
 | Property | Generated methods |
 |---|---|
-| `client.assistants` | `generate`, `get_flow`, `enable_flow`, `disable_flow`, `get_settings`, `get_variables`, `update_variables`, `update_handbook`, `update_speech_settings`, `update_draft`, `duplicate`, `get_share_link`, `create_share_link`, `get_stats`, `get_outcomes` |
-| `client.agents` | `archive` |
+| `client.assistants` | `generate`, `get_flow`, `enable_flow`, `disable_flow`, `get_settings`, `get_variables`, `update_variables`, `update_handbook`, `update_speech_settings`, `update_draft`, `duplicate`, `get_share_link`, `create_share_link`, `get_stats`, `get_outcomes`, `publish` |
+| `client.agents` | `rename`, `archive` |
 | `client.chat` | `get_agent`, `update_agent`, `test_agent` |
-| `client.crm` | `get_setup`, `get_filter_schema`, `search_records`, `query_records`, `count_records`, `count_records_by_stage`, `get_record`, `update_record`, `get_record_timeline`, `get_stage_gate`, `list_record_documents`, `list_record_files`, `attach_file`, `get_forms_checklist`, `list_form_submissions`, `list_form_drafts`, `list_forms`, `list_follow_ups`, `list_all_follow_ups`, `get_follow_up_stats`, `get_my_work`, `list_views`, `save_view`, `get_summary`, `get_stage_counts`, `get_speed`, `list_duplicates`, `ask`, `add_note`, `create_follow_up`, `update_follow_up`, `create_record`, `set_stage_check`, `assign_reference_no`, `set_document_status`, `save_form_draft`, `draft_document`, `move_record_stage`, `submit_form`, `create_form_link`, `create_upload_link`, `guess_import_columns`, `import_records` |
+| `client.crm` | `get_setup`, `get_setup_plan`, `get_setup_doctor`, `dry_run_stage_gate`, `simulate_journey`, `get_filter_schema`, `search_records`, `query_records`, `count_records`, `count_records_by_stage`, `get_record`, `update_record`, `get_record_timeline`, `get_stage_gate`, `list_record_documents`, `list_record_files`, `attach_file`, `get_forms_checklist`, `list_form_submissions`, `list_form_drafts`, `list_forms`, `list_follow_ups`, `list_all_follow_ups`, `get_follow_up_stats`, `get_my_work`, `list_views`, `save_view`, `get_summary`, `get_stage_counts`, `get_speed`, `list_duplicates`, `ask`, `add_note`, `create_follow_up`, `update_follow_up`, `create_record`, `set_stage_check`, `assign_reference_no`, `set_document_status`, `save_form_draft`, `draft_document`, `move_record_stage`, `submit_form`, `create_form_link`, `create_upload_link`, `guess_import_columns`, `import_records`, `list_cases`, `list_all_cases`, `create_case`, `list_pipelines`, `get_case`, `update_case`, `move_case_stage`, `get_case_stage_gate`, `list_case_documents`, `get_case_forms_checklist`, `get_case_timeline`, `list_case_follow_ups`, `list_all_case_follow_ups`, `list_case_parties`, `add_case_party`, `update_case_party`, `remove_case_party`, `list_record_cases`, `list_record_relations`, `link_record_relation`, `unlink_record_relation` |
 | `client.dialer` | `list_sessions`, `list_all_sessions`, `get_session`, `get_analytics`, `list_follow_ups`, `get_lead_brief`, `mark_follow_up_done`, `set_call_disposition`, `add_call_note` |
 | `client.webhooks` | `list_endpoints`, `list_all_endpoints`, `create_endpoint`, `get_endpoint`, `update_endpoint`, `delete_endpoint`, `list_deliveries`, `list_all_deliveries`, `list_event_types`, `test_endpoint`, `redeliver_delivery`, `rotate_endpoint_secret` |
-| `client.organization` | `get`, `list_members`, `list_all_members`, `list_integrations`, `list_all_integrations`, `list_api_keys`, `list_all_api_keys`, `get_usage` |
-| `client.sales` (experimental) | `list_plays`, `list_play_runs`, `list_prospects`, `run_play`, `list_drafts`, `update_draft`, `skip_draft`, `list_threads`, `get_thread` |
+| `client.organization` | `list_my_organizations`, `get`, `list_members`, `list_all_members`, `list_integrations`, `list_all_integrations`, `list_api_keys`, `list_all_api_keys`, `get_usage` |
+| `client.audit_log` | `list` |
+| `client.invoices` | `list`, `list_all`, `get`, `record_payment`, `set_case`, `get_contact_balance` |
+| `client.agency` | `get`, `list_clients`, `create_client`, `get_client`, `suspend_client`, `resume_client`, `get_client_limits`, `set_client_limits`, `patch_client_limits`, `list_limits`, `set_limits`, `get_usage`, `list_templates`, `list_template_pushes`, `push_template`, `get_template_push`, `list_signups`, `approve_signup`, `reject_signup` |
+| `client.settings` | `list_member_performance`, `remove_member`, `set_member_role`, `list_invitations`, `invite_member`, `revoke_invitation`, `list_sales_teams`, `create_sales_team`, `rename_sales_team`, `delete_sales_team`, `set_sales_team_members`, `set_sales_team_chat`, `list_team_views`, `set_team_view`, `list_branches`, `create_branch`, `branches_from_teams`, `set_branch_visibility`, `compare_branches`, `update_branch`, `delete_branch`, `set_branch_members`, `set_branch_teams`, `get_profile`, `update_profile`, `rename_workspace`, `set_logo`, `set_timezone`, `set_require_mfa`, `get_layout`, `set_layout`, `list_layout_scopes`, `set_role_layout`, `set_team_layout`, `set_person_layout`, `get_sso`, `verify_sso_domain`, `get_billing`, `list_plan_invoices`, `get_plan_invoice_pdf`, `get_billing_details`, `set_billing_details`, `get_billing_history`, `check_minutes`, `get_auto_reload`, `set_auto_reload`, `list_do_not_call`, `add_do_not_call`, `check_do_not_call`, `remove_do_not_call`, `get_whats_new`, `get_alert_settings`, `update_alert_settings` |
+| `client.integrations` | `list_connections`, `get_catalog`, `request_app`, `get_connection`, `rename_connection`, `remove_connection`, `get_activity`, `start_connect`, `start_shopify_connect`, `start_reconnect`, `test_connection`, `set_connection_settings`, `replay_event`, `get_meta_lead_ads`, `list_meta_pages`, `set_meta_pages`, `list_meta_forms`, `set_meta_form`, `send_meta_test_lead`, `list_triggers`, `get_sheet_columns`, `set_trigger`, `get_trigger_options`, `list_trigger_events`, `replay_trigger_event`, `list_trigger_batches` |
+| `client.headless` | `list_handoffs`, `create_handoff`, `get_handoff`, `send_payment_link`, `create_upload`, `get_upload`, `complete_upload`, `create_test_call`, `get_test_call`, `create_preview`, `revoke_preview` |
+| `client.knowledge` | `get_workspace_map`, `explain_why`, `list_ai_notes`, `create_ai_note`, `update_ai_note`, `forget_ai_note`, `list_setup_templates`, `get_setup_template`, `preview_setup_template` |
+| `client.flows` | `agent_setup`, `contact_import`, `campaign_launch`, `workspace_setup` |
+| `client.sales` (experimental) | `list_plays`, `list_play_runs`, `list_prospects`, `run_play`, `list_drafts`, `update_draft`, `skip_draft`, `list_threads`, `get_thread`, `get_revenue_contact_brief`, `get_revenue_account_brief`, `list_revenue_meetings`, `list_revenue_signals`, `list_revenue_accounts`, `get_revenue_icp`, `get_revenue_agent_metric`, `get_revenue_ask_metric`, `get_revenue_usage`, `list_revenue_items`, `decide_revenue_item` |
 <!-- generated:coverage:end -->
 
 Generated methods are named after the spec's `operationId` without the area's noun, in snake_case, the same names
 as the TypeScript SDK (`getAssistantFlow` is `client.assistants.get_flow`, `searchCrmRecords` is `client.crm.search_records`).
 List operations that page by `cursor` also get a `list_all...` paginator. `client.sales` is **experimental**: the Sales
-API is switched off for every organization, so its calls answer an error until it is on for yours, and its names and
-shapes may change without a major version.
+API (`/sales`, `/revenue`) is switched on per organization, so its calls answer an error until it is on for yours, and its
+names and shapes may change without a major version.
+
+Several areas are in beta and switched on per organization (`agency`, `flows`, `headless`, `integrations`, `invoices`,
+`knowledge`, `settings`, `audit_log`, CRM cases): until one is on for yours, its calls answer an error that says so.
+
+`client.calls.get_recording_url(call_uuid)` answers a short-lived signed link, not the audio: fetch it promptly, without
+your API key.
 
 Path parameters are positional, the request body is the next positional argument (a dict), and query parameters
 are keyword arguments (`from` is spelled `from_`). Knowledge-base uploads take `files=`:
@@ -161,18 +175,16 @@ is not retried. The waits of one request add up to at most `max_retry_wait` (def
 it is not made, and the last error is raised.
 
 Only requests that are safe to repeat are retried: `GET`, `PUT`, `DELETE`, and `POST`/`PATCH` writes that carry an
-`Idempotency-Key` **on a route that dedupes by it** (`allgas.IDEMPOTENT_WRITE_ROUTES`: calls, phone numbers,
-deployments, chat start/send, agents, case start, `/crm/*` writes, sales play runs and draft skips, webhook endpoint create,
-and the rolling-out dialer follow-up done / call notes and chat agent update / test turn). Other writes,
+`Idempotency-Key` **on a route that dedupes by it** (`allgas.IDEMPOTENT_WRITE_ROUTES`, generated from the spec). Other writes,
 such as `assistants.create` or `contacts.create`, are sent once even with a key, because the API ignores the key there and
 a retry after a lost response could create a duplicate. Check with `allgas.honours_idempotency_key(method, path)`.
 
 ## Idempotency keys
 
-The SDK adds a random `Idempotency-Key` to `calls.create`, `phone_numbers.rent`, `deployments.create_outbound`,
-`deployments.create_inbound`, `chat.conversations.start`, `chat.conversations.send`, `agents.create`,
-`cases.start` and `webhooks.create_endpoint`, and keeps it across retries. Pass your own to make a retry from your side safe too, or `False` to
-send none:
+The SDK adds a random `Idempotency-Key` to every `POST` and `PATCH` the API dedupes, and to a `PUT` or `DELETE` that may
+be held for approval (`allgas.AUTO_IDEMPOTENCY_ROUTES`), and keeps it across retries. That covers placing calls, renting
+numbers, starting campaigns, sending chats, and CRM and settings writes. Pass your own to make a retry from your side
+safe too, or `False` to send none:
 
 ```python
 client.calls.create(body, idempotency_key=f"order-{order_id}")
@@ -181,6 +193,9 @@ client.calls.create(body, idempotency_key=False)
 
 A key you pass to a write outside `IDEMPOTENT_WRITE_ROUTES` (for example `assistants.create`) is sent, but the API
 ignores it there, so the SDK does not retry that write. Check with `assistants.list` before creating again.
+
+`client.flows` never gets an automatic key. A flow is a dry run by default; a real run (`"dry_run": False`) needs your
+own key, because sending the same key and body again is how you carry on after an approval.
 
 ## Webhooks
 
@@ -200,7 +215,7 @@ app = Flask(__name__)
 def webhook():
     try:
         event = verify_webhook(request.get_data(), headers=request.headers, secret=os.environ["ALLGAS_WEBHOOK_SECRET"])
-    except WebhookVerificationError:
+    except AllgasWebhookVerificationError:
         return "", 400
     print(event["event"], event["data"])
     return "", 200
@@ -242,11 +257,8 @@ No HTTP answer at all raises `AllgasConnectionError` (`AllgasTimeoutError` when 
 
 Outward and spending writes from OAuth and MCP callers may be held for a person to approve. They answer HTTP 202,
 which the SDK returns as a `PendingApproval` (`approval_id`, `approve_url`, `expires_at`, `action`, `summary`).
-The methods that can be held are `calls.create`, `phone_numbers.rent`, `deployments.create_outbound`,
-`deployments.create_inbound`, `cases.start`, `chat.conversations.start`, `chat.conversations.send`,
-`chat.contacts.update`, `chat.update_agent`, `sales.run_play`, and the CRM writes `crm.move_record_stage`,
-`crm.submit_form`, `crm.create_form_link`, `crm.create_upload_link` and `crm.import_records`; their return types include
-`PendingApproval`, so check `is_pending_approval(res)` before reading fields such as `res["id"]`.
+Placing a call, renting or releasing a number, starting or stopping a campaign, publishing an agent, sending a chat,
+removing a member and more can be held; the return types of those methods include `PendingApproval`, so check `is_pending_approval(res)` before reading fields such as `res["id"]`.
 `client.wait_for_approval(id)` polls until the approval is decided and returns it; for a held request, `status` ends
 as `succeeded`, `failed`, `declined` or `expired`, and `result` holds the held request's own answer.
 
@@ -261,8 +273,8 @@ The spec is vendored in `spec/openapi.json`. To refresh it from a local checkout
 
 ```sh
 BACKEND=../backend ./scripts/pull-spec.sh
-# or from a file or URL:
-python scripts/generate.py path/or/url/to/openapi.json
+# or from the live API (any file or URL works):
+python scripts/generate.py https://api.allgas.ai/api/v1/openapi.json
 ```
 
 `scripts/generate.py` (standard library only) writes `allgas/_generated/`: TypedDicts for every schema, a resource
@@ -273,7 +285,7 @@ if a generated name is already taken, or if `RESOURCES` names an operation the s
 
 `python scripts/check_drift.py` compares the SDK with the live spec (`https://api.allgas.ai/api/v1/openapi.json`)
 and fails when the spec has any operation the SDK has no method for, or the SDK calls one the spec dropped. There is
-no allow-list of uncovered operations. CI runs it on every PR and daily.
+no allow-list of uncovered operations. CI runs it on every PR.
 
 ## Development
 
@@ -284,4 +296,5 @@ python3 -m venv .venv && .venv/bin/pip install -e '.[dev]'
 
 The tests use `httpx.MockTransport` and never touch the network; one of them type-checks a sample with mypy.
 
-Releases go to PyPI from a GitHub release via Trusted Publishing; see [RELEASING.md](RELEASING.md).
+Releases go to PyPI from a GitHub release via Trusted Publishing; see
+[RELEASING.md](https://github.com/allgas-ai/sdk-py/blob/main/RELEASING.md).

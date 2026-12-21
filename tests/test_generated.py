@@ -69,7 +69,6 @@ def _resolve(sdk: Any, trail: Tuple[str, ...]) -> Any:
 
 def test_the_sdk_has_a_method_for_every_operation_in_the_spec():
     covered = {m["op"] for _, m in METHODS}
-    assert len(OPS) == 166
     assert covered == set(OPS)
 
 
@@ -142,7 +141,11 @@ def test_generated_names_mirror_the_typescript_sdk():
     assert OPERATIONS["getOrganization"][2] == "organization.get"
     assert OPERATIONS["runSalesPlay"] == ("post", "/sales/plays/{slug}/run", "sales.run_play", True)
     assert OPERATIONS["createCall"][2] == "calls.create"  # hand-written names are kept
-    assert len(OPERATIONS) == 166
+    assert len(OPERATIONS) == len(OPS)
+    assert OPERATIONS["listCrmCases"][2] == "crm.list_cases"
+    assert OPERATIONS["getAlertSettings"][2] == "settings.get_alert_settings"
+    assert OPERATIONS["integrationsStartConnect"][2] == "integrations.start_connect"
+    assert OPERATIONS["downloadCallRecording"][2] == "calls.get_recording_url"
     assert OPERATIONS["addDeploymentContacts"][2] == "deployments.add_contacts"  # R4b D1, same as sdk-ts
     # Rolling out (flag-gated, from open backend PRs); same names as sdk-ts.
     assert OPERATIONS["testWebhookEndpoint"][2] == "webhooks.test_endpoint"
@@ -157,8 +160,7 @@ def test_generated_names_mirror_the_typescript_sdk():
     assert OPERATIONS["updateChatAgent"][2] == "chat.update_agent"
     assert OPERATIONS["testChatAgent"][2] == "chat.test_agent"
     assert {k for k, v in OPERATIONS.items() if v[3]} == {
-        "listSalesPlays", "listSalesPlayRuns", "listSalesProspects", "runSalesPlay", "listSalesDrafts",
-        "updateSalesDraft", "skipSalesDraft", "listSalesThreads", "getSalesThread",
+        o.op_id for o in OPS.values() if o.raw["tags"][0] == "Sales"
     }
 
 
@@ -171,7 +173,7 @@ def test_strip_noun_removes_whole_words_only():
 
 def test_readme_coverage_is_current():
     readme = (ROOT / "README.md").read_text("utf-8")
-    assert "The SDK covers **166 of 166** operations" in readme
+    assert f"The SDK covers **{len(OPS)} of {len(OPS)}** operations" in readme
     assert "| `client.sales` (experimental) |" in readme
 
 

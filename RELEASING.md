@@ -12,8 +12,7 @@ through PyPI Trusted Publishing (OIDC); there are no API tokens in this repo or 
    - Repository name: `sdk-py`
    - Workflow name: `release.yml`
    - Environment name: `pypi`
-   Not done yet for `allgas-ai`. A pending publisher does NOT reserve the name: anyone can still register `allgas-ai`
-   until the first publish creates the project, so publish soon (or upload once by hand) to hold it.
+   Done 2026-12-21: the first release (1.0.0) created the project, and it now has an ordinary trusted publisher.
 3. GitHub -> repo Settings -> Environments -> `pypi`, deployments limited to tags `v*` (done 2026-11-06).
    There are no required reviewers yet, so anyone who can publish a GitHub release can publish to PyPI. The repo is
    public now, so reviewers can be added there.

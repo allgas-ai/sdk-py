@@ -21,7 +21,7 @@ from .._resource import AsyncResource, Resource
 from .._types import ApprovalHold
 from . import schemas as t
 
-__all__ = ['Calls', 'Assistants', 'Voices', 'PhoneNumbers', 'Audiences', 'Deployments', 'Wallet', 'DoNotCall', 'Contacts', 'Cases', 'Approvals', 'Agents', 'ChatConversations', 'ChatContacts', 'Chat', 'Crm', 'Dialer', 'Webhooks', 'Organization', 'Sales', 'AsyncCalls', 'AsyncAssistants', 'AsyncVoices', 'AsyncPhoneNumbers', 'AsyncAudiences', 'AsyncDeployments', 'AsyncWallet', 'AsyncDoNotCall', 'AsyncContacts', 'AsyncCases', 'AsyncApprovals', 'AsyncAgents', 'AsyncChatConversations', 'AsyncChatContacts', 'AsyncChat', 'AsyncCrm', 'AsyncDialer', 'AsyncWebhooks', 'AsyncOrganization', 'AsyncSales']
+__all__ = ['Calls', 'Assistants', 'Voices', 'PhoneNumbers', 'Audiences', 'Deployments', 'Wallet', 'DoNotCall', 'Contacts', 'Cases', 'Approvals', 'Agents', 'ChatConversations', 'ChatContacts', 'Chat', 'Crm', 'Dialer', 'Webhooks', 'Organization', 'AuditLog', 'Invoices', 'Agency', 'Settings', 'Integrations', 'Headless', 'Knowledge', 'Flows', 'Sales', 'AsyncCalls', 'AsyncAssistants', 'AsyncVoices', 'AsyncPhoneNumbers', 'AsyncAudiences', 'AsyncDeployments', 'AsyncWallet', 'AsyncDoNotCall', 'AsyncContacts', 'AsyncCases', 'AsyncApprovals', 'AsyncAgents', 'AsyncChatConversations', 'AsyncChatContacts', 'AsyncChat', 'AsyncCrm', 'AsyncDialer', 'AsyncWebhooks', 'AsyncOrganization', 'AsyncAuditLog', 'AsyncInvoices', 'AsyncAgency', 'AsyncSettings', 'AsyncIntegrations', 'AsyncHeadless', 'AsyncKnowledge', 'AsyncFlows', 'AsyncSales']
 
 
 class Calls(Resource):
@@ -72,13 +72,25 @@ class Calls(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    def get_recording_url(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> str:
+        """Download a call recording.
+
+        ``GET /calls/{call_uuid}/recording`` (downloadCallRecording).
+        A short-lived signed link to the recording: fetch it promptly, without your API key, to get the audio.
+        """
+        return self._do(
+            'get', '/calls/{call_uuid}/recording',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
 
 
 class Assistants(Resource):
     """Assistants (voice agents): ``/assistants``."""
 
     def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
-        """List agents.
+        """List Agents.
 
         ``GET /assistants`` (listAssistants).
         """
@@ -132,10 +144,12 @@ class Assistants(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
+    def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.DeleteAssistantResponse, PendingApproval]:
         """Delete an agent.
 
         ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'delete', '/assistants/{assistant_id}',
@@ -154,10 +168,12 @@ class Assistants(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
+    def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
         """Add a knowledge base document.
 
         ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/assistants/{assistant_id}/knowledge_base',
@@ -282,7 +298,7 @@ class Assistants(Resource):
         )
 
     def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
-        """Edit a draft allgas.
+        """Edit a draft agent.
 
         ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
@@ -346,6 +362,20 @@ class Assistants(Resource):
         return self._do(
             'get', '/assistants/{assistant_id}/outcomes',
             path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def publish(self, assistant_id: str, body: Optional[t.PublishAssistantBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.PublishAssistantResponse, PendingApproval]:
+        """Make an agent live.
+
+        ``POST /assistants/{assistant_id}/publish`` (publishAssistant).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/assistants/{assistant_id}/publish',
+            path_params={'assistant_id': assistant_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -446,10 +476,12 @@ class PhoneNumbers(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def release(self, id: str, *, force: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ReleasePhoneNumberResponse:
+    def release(self, id: str, *, force: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ReleasePhoneNumberResponse, PendingApproval]:
         """Release a phone number.
 
         ``DELETE /phone_numbers/{id}`` (releasePhoneNumber).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'delete', '/phone_numbers/{id}',
@@ -505,10 +537,12 @@ class Audiences(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def archive(self, audience_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ArchiveAudienceResponse:
+    def archive(self, audience_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ArchiveAudienceResponse, PendingApproval]:
         """Archive an audience.
 
         ``DELETE /audiences/{audience_id}`` (archiveAudience).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'delete', '/audiences/{audience_id}',
@@ -548,10 +582,12 @@ class Audiences(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def remove_contact(self, audience_id: str, phone: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RemoveAudienceContactResponse:
+    def remove_contact(self, audience_id: str, phone: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.RemoveAudienceContactResponse, PendingApproval]:
         """Remove a contact.
 
         ``DELETE /audiences/{audience_id}/contacts/{phone}`` (removeAudienceContact).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'delete', '/audiences/{audience_id}/contacts/{phone}',
@@ -623,10 +659,12 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def stop(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopDeploymentResponse:
+    def stop(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopDeploymentResponse, PendingApproval]:
         """Stop an outbound deployment.
 
         ``POST /deployments/{id}/stop`` (stopDeployment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/deployments/{id}/stop',
@@ -638,6 +676,7 @@ class Deployments(Resource):
         """Add people to a running open campaign.
 
         ``POST /deployments/{id}/contacts`` (addDeploymentContacts).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -647,10 +686,12 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
+    def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopInboundDeploymentResponse, PendingApproval]:
         """Stop an inbound deployment.
 
         ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/deployments/inbound/{agent_id}/stop',
@@ -759,23 +800,23 @@ class DoNotCall(Resource):
 class Contacts(Resource):
     """CRM records (contacts and other record kinds)."""
 
-    def list(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListRecordsResponse:
+    def list(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, sort: Optional[Literal['name', '-name', 'created_at', '-created_at', 'updated_at', '-updated_at']] = None, created_since: Optional[str] = None, updated_since: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListRecordsResponse:
         """List records.
 
         ``GET /contacts`` (listRecords).
         """
         return self._do(
             'get', '/contacts',
-            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'page': page, 'page_size': page_size},
+            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'sort': sort, 'created_since': created_since, 'updated_since': updated_since, 'page': page, 'page_size': page_size},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.Record]:
+    def list_all(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, sort: Optional[Literal['name', '-name', 'created_at', '-created_at', 'updated_at', '-updated_at']] = None, created_since: Optional[str] = None, updated_since: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.Record]:
         """Every item of listRecords, fetching pages as you iterate (page pagination).
         """
         return self._pager(
             '/contacts', page_strategy('contacts'),
-            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'page': page, 'page_size': page_size},
+            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'sort': sort, 'created_since': created_since, 'updated_since': updated_since, 'page': page, 'page_size': page_size},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -1133,6 +1174,18 @@ class Agents(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    def rename(self, id: str, body: t.RenameAgentBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename an agent.
+
+        ``PATCH /agents/{id}`` (renameAgent).
+        """
+        return self._do(
+            'patch', '/agents/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
     def archive(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """Archive an agent.
 
@@ -1313,6 +1366,7 @@ class Chat(Resource):
         """Change a chat agent's settings.
 
         ``PATCH /chat/agents/{agent_id}`` (updateChatAgent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -1326,6 +1380,7 @@ class Chat(Resource):
         """Test a chat agent.
 
         ``POST /chat/agents/{agent_id}/test_turn`` (testChatAgent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/chat/agents/{agent_id}/test_turn',
@@ -1337,7 +1392,7 @@ class Chat(Resource):
 
 
 class Crm(Resource):
-    """CRM: records, stages, forms, documents, follow-ups, views and imports (/crm)."""
+    """CRM: records, stages, forms, documents, follow-ups, views, imports and cases (/crm)."""
 
     def get_setup(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """Get the CRM setup.
@@ -1347,6 +1402,52 @@ class Crm(Resource):
         return self._do(
             'get', '/crm/setup',
             path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_setup_plan(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Export the CRM setup as a plan.
+
+        ``GET /crm/setup/export`` (getCrmSetupPlan).
+        """
+        return self._do(
+            'get', '/crm/setup/export',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_setup_doctor(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check the CRM setup.
+
+        ``GET /crm/setup/doctor`` (getCrmSetupDoctor).
+        """
+        return self._do(
+            'get', '/crm/setup/doctor',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def dry_run_stage_gate(self, body: t.DryRunCrmStageGateBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Try a stage entry check.
+
+        ``POST /crm/setup/gate_dry_run`` (dryRunCrmStageGate).
+        """
+        return self._do(
+            'post', '/crm/setup/gate_dry_run',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def simulate_journey(self, body: t.SimulateCrmJourneyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Simulate a record journey.
+
+        ``POST /crm/setup/simulate`` (simulateCrmJourney).
+        """
+        return self._do(
+            'post', '/crm/setup/simulate',
+            path_params={}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -1424,6 +1525,7 @@ class Crm(Resource):
         """Update a record's fields.
 
         ``PATCH /crm/records/{id}`` (updateCrmRecord).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'patch', '/crm/records/{id}',
@@ -1454,25 +1556,25 @@ class Crm(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_record_documents(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    def list_record_documents(self, id: str, *, crm_case_id: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """List a record's documents.
 
         ``GET /crm/records/{id}/documents`` (listCrmRecordDocuments).
         """
         return self._do(
             'get', '/crm/records/{id}/documents',
-            path_params={'id': id}, query={},
+            path_params={'id': id}, query={'crm_case_id': crm_case_id},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_record_files(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    def list_record_files(self, id: str, *, crm_case_id: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """List a record's files.
 
         ``GET /crm/records/{id}/files`` (listCrmRecordFiles).
         """
         return self._do(
             'get', '/crm/records/{id}/files',
-            path_params={'id': id}, query={},
+            path_params={'id': id}, query={'crm_case_id': crm_case_id},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -1480,6 +1582,7 @@ class Crm(Resource):
         """Attach a file.
 
         ``POST /crm/records/{id}/files`` (attachCrmFile).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records/{id}/files',
@@ -1590,6 +1693,7 @@ class Crm(Resource):
         """Save a view.
 
         ``POST /crm/views`` (saveCrmView).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/views',
@@ -1658,6 +1762,7 @@ class Crm(Resource):
         """Add a note.
 
         ``POST /crm/records/{id}/notes`` (addCrmNote).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records/{id}/notes',
@@ -1670,6 +1775,7 @@ class Crm(Resource):
         """Create a follow-up.
 
         ``POST /crm/records/{id}/follow_ups`` (createCrmFollowUp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records/{id}/follow_ups',
@@ -1682,6 +1788,7 @@ class Crm(Resource):
         """Update a follow-up.
 
         ``PATCH /crm/follow_ups/{id}`` (updateCrmFollowUp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'patch', '/crm/follow_ups/{id}',
@@ -1694,6 +1801,7 @@ class Crm(Resource):
         """Create a record.
 
         ``POST /crm/records`` (createCrmRecord).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records',
@@ -1718,6 +1826,7 @@ class Crm(Resource):
         """Assign a reference number.
 
         ``POST /crm/records/{id}/ref_no`` (assignCrmReferenceNo).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records/{id}/ref_no',
@@ -1725,10 +1834,12 @@ class Crm(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def set_document_status(self, id: str, type: str, body: t.SetCrmDocumentStatusBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    def set_document_status(self, id: str, type: str, body: t.SetCrmDocumentStatusBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
         """Set a document status.
 
         ``POST /crm/records/{id}/documents/{type}/status`` (setCrmDocumentStatus).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/crm/records/{id}/documents/{type}/status',
@@ -1753,6 +1864,7 @@ class Crm(Resource):
         """Draft a document.
 
         ``POST /crm/records/{id}/doc_drafts`` (draftCrmDocument).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/records/{id}/doc_drafts',
@@ -1765,6 +1877,7 @@ class Crm(Resource):
         """Move a record to another stage.
 
         ``POST /crm/records/{id}/stage_moves`` (moveCrmRecordStage).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -1778,6 +1891,7 @@ class Crm(Resource):
         """Submit a form.
 
         ``POST /crm/records/{id}/forms/{form_id}/submissions`` (submitCrmForm).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -1791,6 +1905,7 @@ class Crm(Resource):
         """Share a form link.
 
         ``POST /crm/records/{id}/forms/{form_id}/links`` (createCrmFormLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -1804,6 +1919,7 @@ class Crm(Resource):
         """Share an upload link.
 
         ``POST /crm/records/{id}/upload_links`` (createCrmUploadLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
@@ -1817,6 +1933,7 @@ class Crm(Resource):
         """Map import columns.
 
         ``POST /crm/imports/columns`` (guessCrmImportColumns).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/crm/imports/columns',
@@ -1829,12 +1946,253 @@ class Crm(Resource):
         """Import records.
 
         ``POST /crm/imports`` (importCrmRecords).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/crm/imports',
             path_params={}, query={},
             body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_cases(self, *, state: Optional[str] = None, stage: Optional[str] = None, owner_id: Optional[str] = None, pipeline: Optional[str] = None, record_id: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCasesResponse:
+        """List CRM cases.
+
+        ``GET /crm/cases`` (listCrmCases).
+        """
+        return self._do(
+            'get', '/crm/cases',
+            path_params={}, query={'state': state, 'stage': stage, 'owner_id': owner_id, 'pipeline': pipeline, 'record_id': record_id, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_cases(self, *, state: Optional[str] = None, stage: Optional[str] = None, owner_id: Optional[str] = None, pipeline: Optional[str] = None, record_id: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.CrmCaseSummary]:
+        """Every item of listCrmCases, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/crm/cases', cursor_strategy('data'),
+            path_params={}, query={'state': state, 'stage': stage, 'owner_id': owner_id, 'pipeline': pipeline, 'record_id': record_id, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_case(self, body: t.CreateCrmCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Open a CRM case for a record.
+
+        ``POST /crm/cases`` (createCrmCase).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/crm/cases',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_pipelines(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmPipelinesResponse:
+        """List CRM pipelines.
+
+        ``GET /crm/pipelines`` (listCrmPipelines).
+        """
+        return self._do(
+            'get', '/crm/pipelines',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_case(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Get a CRM case.
+
+        ``GET /crm/cases/{id}`` (getCrmCase).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_case(self, id: str, body: t.UpdateCrmCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Update a CRM case.
+
+        ``PATCH /crm/cases/{id}`` (updateCrmCase).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'patch', '/crm/cases/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def move_case_stage(self, id: str, body: t.MoveCrmCaseStageBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CrmCase, PendingApproval]:
+        """Move a CRM case to another stage.
+
+        ``POST /crm/cases/{id}/stage_moves`` (moveCrmCaseStage).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/crm/cases/{id}/stage_moves',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_case_stage_gate(self, id: str, *, to: Optional[str] = None, target: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check a CRM case's stage gate.
+
+        ``GET /crm/cases/{id}/stage_gate`` (getCrmCaseStageGate).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/stage_gate',
+            path_params={'id': id}, query={'to': to, 'target': target},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_case_documents(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List a CRM case's documents.
+
+        ``GET /crm/cases/{id}/documents`` (listCrmCaseDocuments).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/documents',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_case_forms_checklist(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a CRM case's forms checklist.
+
+        ``GET /crm/cases/{id}/forms_checklist`` (getCrmCaseFormsChecklist).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/forms_checklist',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_case_timeline(self, id: str, *, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a CRM case's timeline.
+
+        ``GET /crm/cases/{id}/timeline`` (getCrmCaseTimeline).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/timeline',
+            path_params={'id': id}, query={'page': page, 'pageSize': page_size},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_case_follow_ups(self, id: str, *, status: Optional[Literal['open', 'overdue', 'done', 'all']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCaseFollowUpsResponse:
+        """List a CRM case's follow-ups.
+
+        ``GET /crm/cases/{id}/follow_ups`` (listCrmCaseFollowUps).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/follow_ups',
+            path_params={'id': id}, query={'status': status, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_case_follow_ups(self, id: str, *, status: Optional[Literal['open', 'overdue', 'done', 'all']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[Dict[str, Any]]:
+        """Every item of listCrmCaseFollowUps, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/crm/cases/{id}/follow_ups', cursor_strategy('data'),
+            path_params={'id': id}, query={'status': status, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_case_parties(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCasePartiesResponse:
+        """List a CRM case's parties.
+
+        ``GET /crm/cases/{id}/parties`` (listCrmCaseParties).
+        """
+        return self._do(
+            'get', '/crm/cases/{id}/parties',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def add_case_party(self, id: str, body: t.AddCrmCasePartyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCaseParty:
+        """Add a party to a CRM case.
+
+        ``POST /crm/cases/{id}/parties`` (addCrmCaseParty).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/crm/cases/{id}/parties',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_case_party(self, id: str, party_id: str, body: t.UpdateCrmCasePartyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCaseParty:
+        """Update a party of a CRM case.
+
+        ``PATCH /crm/cases/{id}/parties/{party_id}`` (updateCrmCaseParty).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'patch', '/crm/cases/{id}/parties/{party_id}',
+            path_params={'id': id, 'party_id': party_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def remove_case_party(self, id: str, party_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RemoveCrmCasePartyResponse:
+        """Remove a party from a CRM case.
+
+        ``DELETE /crm/cases/{id}/parties/{party_id}`` (removeCrmCaseParty).
+        """
+        return self._do(
+            'delete', '/crm/cases/{id}/parties/{party_id}',
+            path_params={'id': id, 'party_id': party_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_record_cases(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmRecordCasesResponse:
+        """List a record's cases.
+
+        ``GET /crm/records/{id}/cases`` (listCrmRecordCases).
+        """
+        return self._do(
+            'get', '/crm/records/{id}/cases',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_record_relations(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmRecordRelationsResponse:
+        """List a record's relations.
+
+        ``GET /crm/records/{id}/relations`` (listCrmRecordRelations).
+        """
+        return self._do(
+            'get', '/crm/records/{id}/relations',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def link_record_relation(self, id: str, body: t.LinkCrmRecordRelationBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ContactRelation:
+        """Link a record to another.
+
+        ``POST /crm/records/{id}/relations`` (linkCrmRecordRelation).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/crm/records/{id}/relations',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def unlink_record_relation(self, id: str, relation_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UnlinkCrmRecordRelationResponse:
+        """Unlink a relation.
+
+        ``DELETE /crm/records/{id}/relations/{relation_id}`` (unlinkCrmRecordRelation).
+        """
+        return self._do(
+            'delete', '/crm/records/{id}/relations/{relation_id}',
+            path_params={'id': id, 'relation_id': relation_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -1911,6 +2269,7 @@ class Dialer(Resource):
         """Mark a dialer follow-up done.
 
         ``POST /dialer/follow-ups/{call_id}/done`` (markDialerFollowUpDone).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/dialer/follow-ups/{call_id}/done',
@@ -1934,6 +2293,7 @@ class Dialer(Resource):
         """Add a note to a finished call.
 
         ``POST /dialer/calls/{call_id}/notes`` (addDialerCallNote).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/dialer/calls/{call_id}/notes',
@@ -2071,6 +2431,7 @@ class Webhooks(Resource):
         """Rotate the signing secret.
 
         ``POST /webhook_endpoints/{id}/rotate_secret`` (rotateWebhookEndpointSecret).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return self._do(
             'post', '/webhook_endpoints/{id}/rotate_secret',
@@ -2082,6 +2443,17 @@ class Webhooks(Resource):
 
 class Organization(Resource):
     """The organization, its members, integrations and API keys (read only)."""
+
+    def list_my_organizations(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListMyOrganizationsResponse:
+        """List my organizations.
+
+        ``GET /me/organizations`` (listMyOrganizations).
+        """
+        return self._do(
+            'get', '/me/organizations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
 
     def get(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.OrganizationResponse:
         """Get the organization.
@@ -2167,10 +2539,1606 @@ class Organization(Resource):
 
 
 
-class Sales(Resource):
-    """Sales plays, prospects, drafts and threads (/sales).
+class AuditLog(Resource):
+    """The audit log: who did what, when, and with which credential (/audit_events)."""
 
-    Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+    def list(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, after_seq: Optional[int] = None, from_: Optional[str] = None, to: Optional[str] = None, category: Optional[Literal['access', 'config', 'api', 'auth', 'data', 'billing', 'integrations', 'staff']] = None, action: Optional[str] = None, actor_kind: Optional[str] = None, actor_id: Optional[str] = None, actor_email: Optional[str] = None, search: Optional[str] = None, target_type: Optional[str] = None, target_id: Optional[str] = None, outcome: Optional[Literal['success', 'failure', 'denied']] = None, format: Optional[Literal['json']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AuditEventList, t.AuditEventExport]:
+        """List audit events.
+
+        ``GET /audit_events`` (listAuditEvents).
+        """
+        return self._do(
+            'get', '/audit_events',
+            path_params={}, query={'limit': limit, 'cursor': cursor, 'after_seq': after_seq, 'from': from_, 'to': to, 'category': category, 'action': action, 'actor_kind': actor_kind, 'actor_id': actor_id, 'actor_email': actor_email, 'search': search, 'target_type': target_type, 'target_id': target_id, 'outcome': outcome, 'format': format},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Invoices(Resource):
+    """Client invoices, what a record owes, and payments received (/invoices)."""
+
+    def list(self, *, status: Optional[Literal['draft', 'issued', 'part_paid', 'paid', 'void', 'open', 'overdue']] = None, contact_id: Optional[str] = None, crm_case_id: Optional[str] = None, overdue: Optional[Literal['true', 'false']] = None, q: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.InvoiceList:
+        """List client invoices.
+
+        ``GET /invoices`` (listInvoices).
+        """
+        return self._do(
+            'get', '/invoices',
+            path_params={}, query={'status': status, 'contact_id': contact_id, 'crm_case_id': crm_case_id, 'overdue': overdue, 'q': q, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all(self, *, status: Optional[Literal['draft', 'issued', 'part_paid', 'paid', 'void', 'open', 'overdue']] = None, contact_id: Optional[str] = None, crm_case_id: Optional[str] = None, overdue: Optional[Literal['true', 'false']] = None, q: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.Invoice]:
+        """Every item of listInvoices, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/invoices', cursor_strategy('data'),
+            path_params={}, query={'status': status, 'contact_id': contact_id, 'crm_case_id': crm_case_id, 'overdue': overdue, 'q': q, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get(self, invoice_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.InvoiceDetail:
+        """Get a client invoice.
+
+        ``GET /invoices/{invoice_id}`` (getInvoice).
+        """
+        return self._do(
+            'get', '/invoices/{invoice_id}',
+            path_params={'invoice_id': invoice_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def record_payment(self, invoice_id: str, body: t.RecordInvoicePaymentBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.InvoicePaymentResult, PendingApproval]:
+        """Record a payment on a client invoice.
+
+        ``POST /invoices/{invoice_id}/payments`` (recordInvoicePayment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/invoices/{invoice_id}/payments',
+            path_params={'invoice_id': invoice_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_case(self, invoice_id: str, body: t.SetInvoiceCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.Invoice:
+        """Link a client invoice to a case.
+
+        ``PUT /invoices/{invoice_id}/case`` (setInvoiceCase).
+        """
+        return self._do(
+            'put', '/invoices/{invoice_id}/case',
+            path_params={'invoice_id': invoice_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_contact_balance(self, contact_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ContactBalance:
+        """Get what a record owes.
+
+        ``GET /contacts/{contact_id}/balance`` (getContactBalance).
+        """
+        return self._do(
+            'get', '/contacts/{contact_id}/balance',
+            path_params={'contact_id': contact_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Agency(Resource):
+    """For agencies: client workspaces, their limits and usage, template pushes and sign-up requests (/agency)."""
+
+    def get(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.Agency:
+        """Get your agency.
+
+        ``GET /agency`` (getAgency).
+        """
+        return self._do(
+            'get', '/agency',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_clients(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientList:
+        """List agency clients.
+
+        ``GET /agency/clients`` (listAgencyClients).
+        """
+        return self._do(
+            'get', '/agency/clients',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_client(self, body: t.CreateAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientCreated:
+        """Create an agency client.
+
+        ``POST /agency/clients`` (createAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/agency/clients',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_client(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClient:
+        """Get an agency client.
+
+        ``GET /agency/clients/{client_id}`` (getAgencyClient).
+        """
+        return self._do(
+            'get', '/agency/clients/{client_id}',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def suspend_client(self, client_id: str, body: t.SuspendAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyClient, PendingApproval]:
+        """Pause an agency client.
+
+        ``POST /agency/clients/{client_id}/suspend`` (suspendAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/agency/clients/{client_id}/suspend',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def resume_client(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClient:
+        """Resume an agency client.
+
+        ``POST /agency/clients/{client_id}/resume`` (resumeAgencyClient).
+        """
+        return self._do(
+            'post', '/agency/clients/{client_id}/resume',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_client_limits(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Get a client's limits.
+
+        ``GET /agency/clients/{client_id}/limits`` (getAgencyClientLimits).
+        """
+        return self._do(
+            'get', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_client_limits(self, client_id: str, body: t.SetAgencyClientLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Set a client's limits.
+
+        ``PUT /agency/clients/{client_id}/limits`` (setAgencyClientLimits).
+        """
+        return self._do(
+            'put', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def patch_client_limits(self, client_id: str, body: t.PatchAgencyClientLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Update a client's limits.
+
+        ``PATCH /agency/clients/{client_id}/limits`` (patchAgencyClientLimits).
+        """
+        return self._do(
+            'patch', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_limits(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimitsList:
+        """List limits across clients.
+
+        ``GET /agency/limits`` (listAgencyLimits).
+        """
+        return self._do(
+            'get', '/agency/limits',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_limits(self, body: t.SetAgencyLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyLimitsResult, PendingApproval]:
+        """Set limits across clients.
+
+        ``PUT /agency/limits`` (setAgencyLimits).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/agency/limits',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_usage(self, *, month: Optional[str] = None, client_id: Optional[str] = None, format: Optional[Literal['json', 'csv']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyUsage:
+        """Get usage across clients.
+
+        ``GET /agency/usage`` (getAgencyUsage).
+        """
+        return self._do(
+            'get', '/agency/usage',
+            path_params={}, query={'month': month, 'client_id': client_id, 'format': format},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_templates(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplates:
+        """List pushable templates.
+
+        ``GET /agency/templates`` (listAgencyTemplates).
+        """
+        return self._do(
+            'get', '/agency/templates',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_template_pushes(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplatePushList:
+        """List template pushes.
+
+        ``GET /agency/template_pushes`` (listAgencyTemplatePushes).
+        """
+        return self._do(
+            'get', '/agency/template_pushes',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def push_template(self, body: t.PushAgencyTemplateBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyTemplatePush, PendingApproval]:
+        """Push a template to clients.
+
+        ``POST /agency/template_pushes`` (pushAgencyTemplate).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/agency/template_pushes',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_template_push(self, push_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplatePush:
+        """Get a template push.
+
+        ``GET /agency/template_pushes/{push_id}`` (getAgencyTemplatePush).
+        """
+        return self._do(
+            'get', '/agency/template_pushes/{push_id}',
+            path_params={'push_id': push_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_signups(self, *, status: Optional[Literal['pending', 'approved', 'rejected', 'all']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignupList:
+        """List client sign-up requests.
+
+        ``GET /agency/signups`` (listAgencySignups).
+        """
+        return self._do(
+            'get', '/agency/signups',
+            path_params={}, query={'status': status},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def approve_signup(self, signup_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignup:
+        """Approve a sign-up request.
+
+        ``POST /agency/signups/{signup_id}/approve`` (approveAgencySignup).
+        """
+        return self._do(
+            'post', '/agency/signups/{signup_id}/approve',
+            path_params={'signup_id': signup_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def reject_signup(self, signup_id: str, body: t.RejectAgencySignupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignup:
+        """Reject a sign-up request.
+
+        ``POST /agency/signups/{signup_id}/reject`` (rejectAgencySignup).
+        """
+        return self._do(
+            'post', '/agency/signups/{signup_id}/reject',
+            path_params={'signup_id': signup_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Settings(Resource):
+    """Workspace settings: people, teams, branches, layout, billing details, do-not-call and alerts (/settings)."""
+
+    def list_member_performance(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+        """List members with their AI apps and call results.
+
+        ``GET /settings/members/performance`` (settingsListMemberPerformance).
+        """
+        return self._do(
+            'get', '/settings/members/performance',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def remove_member(self, user_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a person from the workspace.
+
+        ``DELETE /settings/members/{user_id}`` (settingsRemoveMember).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'delete', '/settings/members/{user_id}',
+            path_params={'user_id': user_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_member_role(self, user_id: str, body: t.SettingsSetMemberRoleBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change a member's workspace role.
+
+        ``PUT /settings/members/{user_id}/role`` (settingsSetMemberRole).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/members/{user_id}/role',
+            path_params={'user_id': user_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_invitations(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List pending invitations.
+
+        ``GET /settings/invitations`` (settingsListInvitations).
+        """
+        return self._do(
+            'get', '/settings/invitations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def invite_member(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Invite a person to the workspace.
+
+        ``POST /settings/invitations`` (settingsInviteMember).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/settings/invitations',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def revoke_invitation(self, invitation_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Revoke a pending invitation.
+
+        ``POST /settings/invitations/{invitation_id}/revoke`` (settingsRevokeInvitation).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/settings/invitations/{invitation_id}/revoke',
+            path_params={'invitation_id': invitation_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_sales_teams(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List sales teams.
+
+        ``GET /settings/sales_teams`` (settingsListSalesTeams).
+        """
+        return self._do(
+            'get', '/settings/sales_teams',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_sales_team(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Create a sales team.
+
+        ``POST /settings/sales_teams`` (settingsCreateSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/sales_teams',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def rename_sales_team(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename a sales team.
+
+        ``PATCH /settings/sales_teams/{team_id}`` (settingsRenameSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'patch', '/settings/sales_teams/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def delete_sales_team(self, team_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[None, PendingApproval]:
+        """Delete a sales team.
+
+        ``DELETE /settings/sales_teams/{team_id}`` (settingsDeleteSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'delete', '/settings/sales_teams/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_sales_team_members(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who is on a sales team.
+
+        ``PUT /settings/sales_teams/{team_id}/members`` (settingsSetSalesTeamMembers).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/sales_teams/{team_id}/members',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_sales_team_chat(self, team_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set a sales team's chat inboxes and routing.
+
+        ``PUT /settings/sales_teams/{team_id}/chat`` (settingsSetSalesTeamChat).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/sales_teams/{team_id}/chat',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_team_views(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the shared views pinned for each team.
+
+        ``GET /settings/team_views`` (settingsListTeamViews).
+        """
+        return self._do(
+            'get', '/settings/team_views',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_team_view(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the views pinned for a team.
+
+        ``PUT /settings/sales_teams/{team_id}/view`` (settingsSetTeamView).
+        """
+        return self._do(
+            'put', '/settings/sales_teams/{team_id}/view',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_branches(self, *, include_archived: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List branches.
+
+        ``GET /settings/branches`` (settingsListBranches).
+        """
+        return self._do(
+            'get', '/settings/branches',
+            path_params={}, query={'include_archived': include_archived},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_branch(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Create a branch.
+
+        ``POST /settings/branches`` (settingsCreateBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/branches',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def branches_from_teams(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Preview or create one branch per sales team.
+
+        ``POST /settings/branches/from_teams`` (settingsBranchesFromTeams).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/branches/from_teams',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_branch_visibility(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who sees which branch.
+
+        ``PUT /settings/branches/settings`` (settingsSetBranchVisibility).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/branches/settings',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def compare_branches(self, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Compare branches over a date range.
+
+        ``GET /settings/branches/compare`` (settingsCompareBranches).
+        """
+        return self._do(
+            'get', '/settings/branches/compare',
+            path_params={}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_branch(self, branch_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Update or archive a branch.
+
+        ``PATCH /settings/branches/{branch_id}`` (settingsUpdateBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'patch', '/settings/branches/{branch_id}',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def delete_branch(self, branch_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[None, PendingApproval]:
+        """Delete a branch.
+
+        ``DELETE /settings/branches/{branch_id}`` (settingsDeleteBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'delete', '/settings/branches/{branch_id}',
+            path_params={'branch_id': branch_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_branch_members(self, branch_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who is in a branch.
+
+        ``PUT /settings/branches/{branch_id}/members`` (settingsSetBranchMembers).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/branches/{branch_id}/members',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_branch_teams(self, branch_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set which teams belong to a branch.
+
+        ``PUT /settings/branches/{branch_id}/teams`` (settingsSetBranchTeams).
+        """
+        return self._do(
+            'put', '/settings/branches/{branch_id}/teams',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_profile(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the workspace profile.
+
+        ``GET /settings/profile`` (settingsGetProfile).
+        """
+        return self._do(
+            'get', '/settings/profile',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_profile(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Update the workspace profile (website, address, industry, size).
+
+        ``PUT /settings/profile`` (settingsUpdateProfile).
+        """
+        return self._do(
+            'put', '/settings/profile',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def rename_workspace(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename the workspace.
+
+        ``PUT /settings/name`` (settingsRenameWorkspace).
+        """
+        return self._do(
+            'put', '/settings/name',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_logo(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the workspace logo from an image URL.
+
+        ``PUT /settings/logo`` (settingsSetLogo).
+        """
+        return self._do(
+            'put', '/settings/logo',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_timezone(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the workspace time zone.
+
+        ``PUT /settings/timezone`` (settingsSetTimezone).
+        """
+        return self._do(
+            'put', '/settings/timezone',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_require_mfa(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Require two-step sign-in for everyone.
+
+        ``PUT /settings/require_mfa`` (settingsSetRequireMfa).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/require_mfa',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_layout(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the workspace layout.
+
+        ``GET /settings/layout`` (settingsGetLayout).
+        """
+        return self._do(
+            'get', '/settings/layout',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_layout(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the workspace layout.
+
+        ``PUT /settings/layout`` (settingsSetLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/layout',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_layout_scopes(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List layouts set per role, team and person.
+
+        ``GET /settings/layouts/scopes`` (settingsListLayoutScopes).
+        """
+        return self._do(
+            'get', '/settings/layouts/scopes',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_role_layout(self, role: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for a role.
+
+        ``PUT /settings/layouts/role/{role}`` (settingsSetRoleLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/layouts/role/{role}',
+            path_params={'role': role}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_team_layout(self, team_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for a team.
+
+        ``PUT /settings/layouts/team/{team_id}`` (settingsSetTeamLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/layouts/team/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_person_layout(self, user_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for one person.
+
+        ``PUT /settings/layouts/person/{user_id}`` (settingsSetPersonLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/layouts/person/{user_id}',
+            path_params={'user_id': user_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_sso(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the single sign-on setup.
+
+        ``GET /settings/sso`` (settingsGetSso).
+        """
+        return self._do(
+            'get', '/settings/sso',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def verify_sso_domain(self, domain: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check the DNS record for a claimed sign-on domain.
+
+        ``POST /settings/sso/domains/{domain}/verify`` (settingsVerifySsoDomain).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/sso/domains/{domain}/verify',
+            path_params={'domain': domain}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_billing(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the plan, minutes and wallet.
+
+        ``GET /settings/billing`` (settingsGetBilling).
+        """
+        return self._do(
+            'get', '/settings/billing',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_plan_invoices(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List allgas's invoices to this workspace.
+
+        ``GET /settings/plan_invoices`` (settingsListPlanInvoices).
+        """
+        return self._do(
+            'get', '/settings/plan_invoices',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_plan_invoice_pdf(self, invoice_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get the PDF link for one of agent's invoices.
+
+        ``GET /settings/plan_invoices/{invoice_id}/download`` (settingsGetPlanInvoicePdf).
+        """
+        return self._do(
+            'get', '/settings/plan_invoices/{invoice_id}/download',
+            path_params={'invoice_id': invoice_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_billing_details(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the billing details on allgas's invoices.
+
+        ``GET /settings/billing_details`` (settingsGetBillingDetails).
+        """
+        return self._do(
+            'get', '/settings/billing_details',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_billing_details(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change the billing details on allgas's invoices.
+
+        ``PUT /settings/billing_details`` (settingsSetBillingDetails).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/billing_details',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_billing_history(self, *, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read wallet and minutes history.
+
+        ``GET /settings/billing_history`` (settingsGetBillingHistory).
+        """
+        return self._do(
+            'get', '/settings/billing_history',
+            path_params={}, query={'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def check_minutes(self, *, required_minutes: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check minutes left and whether calls can start.
+
+        ``GET /settings/minutes`` (settingsCheckMinutes).
+        """
+        return self._do(
+            'get', '/settings/minutes',
+            path_params={}, query={'requiredMinutes': required_minutes},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_auto_reload(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read wallet auto-reload.
+
+        ``GET /settings/auto_reload`` (settingsGetAutoReload).
+        """
+        return self._do(
+            'get', '/settings/auto_reload',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_auto_reload(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change wallet auto-reload (primary owner).
+
+        ``PUT /settings/auto_reload`` (settingsSetAutoReload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/settings/auto_reload',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_do_not_call(self, *, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the do-not-call list.
+
+        ``GET /settings/do_not_call`` (settingsListDoNotCall).
+        """
+        return self._do(
+            'get', '/settings/do_not_call',
+            path_params={}, query={'limit': limit, 'offset': offset},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def add_do_not_call(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Add a number to the do-not-call list.
+
+        ``POST /settings/do_not_call`` (settingsAddDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/do_not_call',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def check_do_not_call(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check numbers against the do-not-call list.
+
+        ``POST /settings/do_not_call/check`` (settingsCheckDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/settings/do_not_call/check',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def remove_do_not_call(self, phone: str, *, include_opt_outs: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a number from the do-not-call list.
+
+        ``DELETE /settings/do_not_call/{phone}`` (settingsRemoveDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'delete', '/settings/do_not_call/{phone}',
+            path_params={'phone': phone}, query={'include_opt_outs': include_opt_outs},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_whats_new(self, *, since: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.WhatsNew:
+        """What happened and what waits for you.
+
+        ``GET /whats_new`` (getWhatsNew).
+        """
+        return self._do(
+            'get', '/whats_new',
+            path_params={}, query={'since': since},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_alert_settings(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AlertSettings:
+        """Get your alert channels.
+
+        ``GET /alert_settings`` (getAlertSettings).
+        """
+        return self._do(
+            'get', '/alert_settings',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_alert_settings(self, body: t.AlertSettingsUpdate, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AlertSettings:
+        """Change your alert channels.
+
+        ``PUT /alert_settings`` (updateAlertSettings).
+        """
+        return self._do(
+            'put', '/alert_settings',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Integrations(Resource):
+    """Connected apps: catalog, connect links, status, settings, Meta lead forms and triggers (/integrations)."""
+
+    def list_connections(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List connected apps and what can be connected.
+
+        ``GET /integrations`` (integrationsListConnections).
+        """
+        return self._do(
+            'get', '/integrations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_catalog(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Apps that can be connected, by category.
+
+        ``GET /integrations/catalog`` (integrationsGetCatalog).
+        """
+        return self._do(
+            'get', '/integrations/catalog',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def request_app(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Ask allgas to add an app that is not in the catalog.
+
+        ``POST /integrations/requests`` (integrationsRequestApp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/integrations/requests',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """One connection and its status (poll this after a connect link).
+
+        ``GET /integrations/{connection_id}`` (integrationsGetConnection).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def rename_connection(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename a connection.
+
+        ``PATCH /integrations/{connection_id}`` (integrationsRenameConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'patch', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def remove_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a connection.
+
+        ``DELETE /integrations/{connection_id}`` (integrationsRemoveConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'delete', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_activity(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Recent calls and events on a connection.
+
+        ``GET /integrations/{connection_id}/activity`` (integrationsGetActivity).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/activity',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def start_connect(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Start connecting an app: a link for a person to open.
+
+        ``POST /integrations/connect_sessions`` (integrationsStartConnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/connect_sessions',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def start_shopify_connect(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Start connecting a Shopify store: a link for a person to open.
+
+        ``POST /integrations/shopify/connect_session`` (integrationsStartShopifyConnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/shopify/connect_session',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def start_reconnect(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Reconnect an app: a link for a person to open.
+
+        ``POST /integrations/{connection_id}/reconnect_session`` (integrationsStartReconnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/{connection_id}/reconnect_session',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def test_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Test a connection and refresh its status.
+
+        ``POST /integrations/{connection_id}/test`` (integrationsTestConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/integrations/{connection_id}/test',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_connection_settings(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set which writes agents may make and which agents may use a connection.
+
+        ``PATCH /integrations/{connection_id}/settings`` (integrationsSetConnectionSettings).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'patch', '/integrations/{connection_id}/settings',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def replay_event(self, connection_id: str, event_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Replay an event a connection received.
+
+        ``POST /integrations/{connection_id}/events/{event_id}/replay`` (integrationsReplayEvent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/{connection_id}/events/{event_id}/replay',
+            path_params={'connection_id': connection_id, 'event_id': event_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_meta_lead_ads(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Meta Lead Ads: can it connect, and the current connection.
+
+        ``GET /integrations/meta_lead_ads/config`` (integrationsGetMetaLeadAds).
+        """
+        return self._do(
+            'get', '/integrations/meta_lead_ads/config',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_meta_pages(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Meta Pages on a connection and which are connected.
+
+        ``GET /integrations/{connection_id}/meta/pages`` (integrationsListMetaPages).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/meta/pages',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_meta_pages(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Choose which Meta Pages send leads.
+
+        ``PUT /integrations/{connection_id}/meta/pages`` (integrationsSetMetaPages).
+        """
+        return self._do(
+            'put', '/integrations/{connection_id}/meta/pages',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_meta_forms(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Lead forms on the connected Meta Pages.
+
+        ``GET /integrations/{connection_id}/meta/forms`` (integrationsListMetaForms).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/meta/forms',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_meta_form(self, connection_id: str, form_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Turn a Meta lead form on or off and map its questions.
+
+        ``PUT /integrations/{connection_id}/meta/forms/{form_id}`` (integrationsSetMetaForm).
+        """
+        return self._do(
+            'put', '/integrations/{connection_id}/meta/forms/{form_id}',
+            path_params={'connection_id': connection_id, 'form_id': form_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def send_meta_test_lead(self, connection_id: str, form_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Send a test lead through a Meta lead form.
+
+        ``POST /integrations/{connection_id}/meta/forms/{form_id}/test_lead`` (integrationsSendMetaTestLead).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/{connection_id}/meta/forms/{form_id}/test_lead',
+            path_params={'connection_id': connection_id, 'form_id': form_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_triggers(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Events this app can start work from.
+
+        ``GET /integrations/{connection_id}/triggers`` (integrationsListTriggers).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/triggers',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_sheet_columns(self, connection_id: str, *, spreadsheet_id: Optional[str] = None, gid: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """A Google Sheet's tabs and headers, for a trigger's column map.
+
+        ``GET /integrations/{connection_id}/triggers/sheet_columns`` (integrationsGetSheetColumns).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/triggers/sheet_columns',
+            path_params={'connection_id': connection_id}, query={'spreadsheet_id': spreadsheet_id, 'gid': gid},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def set_trigger(self, connection_id: str, event: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Turn an app trigger on or off and set what it does.
+
+        ``PUT /integrations/{connection_id}/triggers/{event}`` (integrationsSetTrigger).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'put', '/integrations/{connection_id}/triggers/{event}',
+            path_params={'connection_id': connection_id, 'event': event}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_trigger_options(self, connection_id: str, *, event: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Choices for a trigger (event types, channels, pipelines).
+
+        ``GET /integrations/{connection_id}/trigger_options`` (integrationsGetTriggerOptions).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/trigger_options',
+            path_params={'connection_id': connection_id}, query={'event': event},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_trigger_events(self, connection_id: str, *, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Recent trigger events and what happened to each.
+
+        ``GET /integrations/{connection_id}/trigger_events`` (integrationsListTriggerEvents).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/trigger_events',
+            path_params={'connection_id': connection_id}, query={'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def replay_trigger_event(self, connection_id: str, event_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Run a trigger event again.
+
+        ``POST /integrations/{connection_id}/trigger_events/{event_id}/replay`` (integrationsReplayTriggerEvent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/integrations/{connection_id}/trigger_events/{event_id}/replay',
+            path_params={'connection_id': connection_id, 'event_id': event_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_trigger_batches(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Trigger batches waiting for a person.
+
+        ``GET /integrations/{connection_id}/trigger_batches`` (integrationsListTriggerBatches).
+        """
+        return self._do(
+            'get', '/integrations/{connection_id}/trigger_batches',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Headless(Resource):
+    """Dashboard steps as links and server-side actions: hand-offs, uploads, test calls, previews and payment links."""
+
+    def list_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListHandoffsResponse:
+        """List hand-offs.
+
+        ``GET /handoffs`` (listHandoffs).
+        """
+        return self._do(
+            'get', '/handoffs',
+            path_params={}, query={'kind': kind, 'status': status, 'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_handoff(self, body: t.CreateHandoffBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateHandoffResponse, PendingApproval]:
+        """Start a hand-off link.
+
+        ``POST /handoffs`` (createHandoff).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/handoffs',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_handoff(self, handoff_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetHandoffResponse:
+        """Poll a hand-off.
+
+        ``GET /handoffs/{handoff_id}`` (getHandoff).
+        """
+        return self._do(
+            'get', '/handoffs/{handoff_id}',
+            path_params={'handoff_id': handoff_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def send_payment_link(self, body: t.SendPaymentLinkBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.SendPaymentLinkResponse, PendingApproval]:
+        """Send a payment link to yourself.
+
+        ``POST /billing/payment_links`` (sendPaymentLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/billing/payment_links',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_upload(self, body: t.CreateUploadBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateUploadResponse:
+        """Get an upload URL.
+
+        ``POST /uploads`` (createUpload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/uploads',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_upload(self, upload_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetUploadResponse:
+        """Get an upload.
+
+        ``GET /uploads/{upload_id}`` (getUpload).
+        """
+        return self._do(
+            'get', '/uploads/{upload_id}',
+            path_params={'upload_id': upload_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def complete_upload(self, upload_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CompleteUploadResponse:
+        """Register an uploaded file.
+
+        ``POST /uploads/{upload_id}/complete`` (completeUpload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/uploads/{upload_id}/complete',
+            path_params={'upload_id': upload_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_test_call(self, body: t.CreateTestCallBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateTestCallResponse, PendingApproval]:
+        """Ring a number with an agent (test call).
+
+        ``POST /test_calls`` (createTestCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/test_calls',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_test_call(self, test_call_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetTestCallResponse:
+        """Get a test call.
+
+        ``GET /test_calls/{test_call_id}`` (getTestCall).
+        """
+        return self._do(
+            'get', '/test_calls/{test_call_id}',
+            path_params={'test_call_id': test_call_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_preview(self, body: t.CreatePreviewBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreatePreviewResponse:
+        """Get a preview link.
+
+        ``POST /previews`` (createPreview).
+        """
+        return self._do(
+            'post', '/previews',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def revoke_preview(self, preview_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RevokePreviewResponse:
+        """Revoke a preview link.
+
+        ``DELETE /previews/{preview_id}`` (revokePreview).
+        """
+        return self._do(
+            'delete', '/previews/{preview_id}',
+            path_params={'preview_id': preview_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Knowledge(Resource):
+    """Workspace knowledge: the workspace map, why something did not happen, AI notes and setup templates."""
+
+    def get_workspace_map(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetWorkspaceMapResponse:
+        """Get the workspace map.
+
+        ``GET /workspace_map`` (getWorkspaceMap).
+        """
+        return self._do(
+            'get', '/workspace_map',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def explain_why(self, *, kind: Literal['call', 'message', 'follow_up', 'stage_move'], call_uuid: Optional[str] = None, phone: Optional[str] = None, email: Optional[str] = None, contact_id: Optional[str] = None, follow_up_id: Optional[str] = None, channel: Optional[Literal['whatsapp', 'sms', 'email', 'chat']] = None, to_stage: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ExplainWhyResponse:
+        """Explain why something did not happen.
+
+        ``GET /explain`` (explainWhy).
+        """
+        return self._do(
+            'get', '/explain',
+            path_params={}, query={'kind': kind, 'call_uuid': call_uuid, 'phone': phone, 'email': email, 'contact_id': contact_id, 'follow_up_id': follow_up_id, 'channel': channel, 'to_stage': to_stage},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAiNotesResponse:
+        """List AI notes.
+
+        ``GET /ai_notes`` (listAiNotes).
+        """
+        return self._do(
+            'get', '/ai_notes',
+            path_params={}, query={'topic': topic, 'search': search, 'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_ai_note(self, body: t.CreateAiNoteBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAiNoteResponse:
+        """Save an AI note.
+
+        ``POST /ai_notes`` (createAiNote).
+        """
+        return self._do(
+            'post', '/ai_notes',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def update_ai_note(self, id: str, body: t.UpdateAiNoteBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAiNoteResponse:
+        """Edit an AI note.
+
+        ``PATCH /ai_notes/{id}`` (updateAiNote).
+        """
+        return self._do(
+            'patch', '/ai_notes/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def forget_ai_note(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ForgetAiNoteResponse:
+        """Forget an AI note.
+
+        ``DELETE /ai_notes/{id}`` (forgetAiNote).
+        """
+        return self._do(
+            'delete', '/ai_notes/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_setup_templates(self, *, locale: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListSetupTemplatesResponse:
+        """List setup templates.
+
+        ``GET /vertical_templates`` (listSetupTemplates).
+        """
+        return self._do(
+            'get', '/vertical_templates',
+            path_params={}, query={'locale': locale},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_setup_template(self, key: str, *, locale: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetSetupTemplateResponse:
+        """Get a setup template.
+
+        ``GET /vertical_templates/{key}`` (getSetupTemplate).
+        """
+        return self._do(
+            'get', '/vertical_templates/{key}',
+            path_params={'key': key}, query={'locale': locale},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def preview_setup_template(self, key: str, body: Optional[t.PreviewSetupTemplateBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PreviewSetupTemplateResponse:
+        """Preview a setup template.
+
+        ``POST /vertical_templates/{key}/dry_run`` (previewSetupTemplate).
+        """
+        return self._do(
+            'post', '/vertical_templates/{key}/dry_run',
+            path_params={'key': key}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Flows(Resource):
+    """Whole setups and launches in one call, a dry run by default (/flows). A real run needs your own idempotency_key: send the same one again to carry on after an approval."""
+
+    def agent_setup(self, body: t.FlowAgentSetupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowAgentSetupResponse:
+        """Set up a voice agent (flow).
+
+        ``POST /flows/agent_setup`` (flowAgentSetup).
+        """
+        return self._do(
+            'post', '/flows/agent_setup',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def contact_import(self, body: t.FlowContactImportBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowContactImportResponse:
+        """Import contacts (flow).
+
+        ``POST /flows/contact_import`` (flowContactImport).
+        """
+        return self._do(
+            'post', '/flows/contact_import',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def campaign_launch(self, body: t.FlowCampaignLaunchBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowCampaignLaunchResponse:
+        """Launch a calling campaign (flow).
+
+        ``POST /flows/campaign_launch`` (flowCampaignLaunch).
+        """
+        return self._do(
+            'post', '/flows/campaign_launch',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def workspace_setup(self, body: t.FlowWorkspaceSetupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowWorkspaceSetupResponse:
+        """Set up the workspace (flow).
+
+        ``POST /flows/workspace_setup`` (flowWorkspaceSetup).
+        """
+        return self._do(
+            'post', '/flows/workspace_setup',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class Sales(Resource):
+    """Sales plays, prospects, drafts, threads and revenue items (/sales, /revenue).
+
+    Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
     """
 
     experimental = True
@@ -2179,7 +4147,7 @@ class Sales(Resource):
         """List Sales AI plays.
 
         ``GET /sales/plays`` (listSalesPlays).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/plays',
@@ -2191,7 +4159,7 @@ class Sales(Resource):
         """List a play's runs.
 
         ``GET /sales/plays/{slug}/runs`` (listSalesPlayRuns).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/plays/{slug}/runs',
@@ -2203,7 +4171,7 @@ class Sales(Resource):
         """List a play's prospects.
 
         ``GET /sales/plays/{slug}/prospects`` (listSalesProspects).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/plays/{slug}/prospects',
@@ -2215,8 +4183,9 @@ class Sales(Resource):
         """Run a play.
 
         ``POST /sales/plays/{slug}/run`` (runSalesPlay).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'post', '/sales/plays/{slug}/run',
@@ -2228,7 +4197,7 @@ class Sales(Resource):
         """List drafts.
 
         ``GET /sales/drafts`` (listSalesDrafts).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/drafts',
@@ -2240,7 +4209,7 @@ class Sales(Resource):
         """Edit a draft.
 
         ``PATCH /sales/drafts/{id}`` (updateSalesDraft).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'patch', '/sales/drafts/{id}',
@@ -2253,7 +4222,8 @@ class Sales(Resource):
         """Skip a draft.
 
         ``POST /sales/drafts/{id}/skip`` (skipSalesDraft).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'post', '/sales/drafts/{id}/skip',
@@ -2266,7 +4236,7 @@ class Sales(Resource):
         """List threads.
 
         ``GET /sales/threads`` (listSalesThreads).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/threads',
@@ -2278,11 +4248,145 @@ class Sales(Resource):
         """Get a thread.
 
         ``GET /sales/threads/{id}`` (getSalesThread).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return self._do(
             'get', '/sales/threads/{id}',
             path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_contact_brief(self, contact_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a contact's revenue brief.
+
+        ``GET /revenue/contacts/{contactId}/brief`` (getRevenueContactBrief).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/contacts/{contactId}/brief',
+            path_params={'contactId': contact_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_account_brief(self, domain: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get an account brief.
+
+        ``GET /revenue/accounts/{domain}/brief`` (getRevenueAccountBrief).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/accounts/{domain}/brief',
+            path_params={'domain': domain}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_revenue_meetings(self, *, day: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the day's meetings.
+
+        ``GET /revenue/today/meetings`` (listRevenueMeetings).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/today/meetings',
+            path_params={}, query={'day': day},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_revenue_signals(self, *, status: Optional[str] = None, before: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List revenue signals.
+
+        ``GET /revenue/signals`` (listRevenueSignals).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/signals',
+            path_params={}, query={'status': status, 'before': before, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_revenue_accounts(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List researched accounts.
+
+        ``GET /revenue/accounts`` (listRevenueAccounts).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/accounts',
+            path_params={}, query={'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_icp(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get the ideal customer profile.
+
+        ``GET /revenue/icp`` (getRevenueIcp).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/icp',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_agent_metric(self, key: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a revenue agent's metric.
+
+        ``GET /revenue/agents/{key}/metric`` (getRevenueAgentMetric).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/agents/{key}/metric',
+            path_params={'key': key}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_ask_metric(self, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get Ask Revenue stats.
+
+        ``GET /revenue/ask/metric`` (getRevenueAskMetric).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/ask/metric',
+            path_params={}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_revenue_usage(self, *, month: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get revenue agent usage.
+
+        ``GET /revenue/usage`` (getRevenueUsage).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/usage',
+            path_params={}, query={'month': month},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_revenue_items(self, *, agent_key: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List pending revenue items.
+
+        ``GET /revenue/items`` (listRevenueItems).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'get', '/revenue/items',
+            path_params={}, query={'agent_key': agent_key, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def decide_revenue_item(self, approval_id: str, body: t.DecideRevenueItemBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Decide a revenue item.
+
+        ``POST /revenue/items/{approvalId}/decide`` (decideRevenueItem).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return self._do(
+            'post', '/revenue/items/{approvalId}/decide',
+            path_params={'approvalId': approval_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -2336,13 +4440,25 @@ class AsyncCalls(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    async def get_recording_url(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> str:
+        """Download a call recording.
+
+        ``GET /calls/{call_uuid}/recording`` (downloadCallRecording).
+        A short-lived signed link to the recording: fetch it promptly, without your API key, to get the audio.
+        """
+        return await self._do(
+            'get', '/calls/{call_uuid}/recording',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
 
 
 class AsyncAssistants(AsyncResource):
     """Assistants (voice agents): ``/assistants``."""
 
     async def list(self, *, limit: Optional[int] = None, offset: Optional[int] = None, scope: Optional[Literal['mine', 'org']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAssistantsResponse:
-        """List agents.
+        """List Agents.
 
         ``GET /assistants`` (listAssistants).
         """
@@ -2396,10 +4512,12 @@ class AsyncAssistants(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.DeleteAssistantResponse:
+    async def delete(self, assistant_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.DeleteAssistantResponse, PendingApproval]:
         """Delete an agent.
 
         ``DELETE /assistants/{assistant_id}`` (deleteAssistant).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'delete', '/assistants/{assistant_id}',
@@ -2418,10 +4536,12 @@ class AsyncAssistants(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AddKnowledgeBaseDocumentResponse:
+    async def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
         """Add a knowledge base document.
 
         ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/assistants/{assistant_id}/knowledge_base',
@@ -2546,7 +4666,7 @@ class AsyncAssistants(AsyncResource):
         )
 
     async def update_draft(self, assistant_id: str, body: t.UpdateAssistantRequest, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAssistantDraftResponse:
-        """Edit a draft allgas.
+        """Edit a draft agent.
 
         ``PATCH /assistants/{assistant_id}/draft`` (updateAssistantDraft).
         """
@@ -2610,6 +4730,20 @@ class AsyncAssistants(AsyncResource):
         return await self._do(
             'get', '/assistants/{assistant_id}/outcomes',
             path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def publish(self, assistant_id: str, body: Optional[t.PublishAssistantBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.PublishAssistantResponse, PendingApproval]:
+        """Make an agent live.
+
+        ``POST /assistants/{assistant_id}/publish`` (publishAssistant).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/assistants/{assistant_id}/publish',
+            path_params={'assistant_id': assistant_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -2710,10 +4844,12 @@ class AsyncPhoneNumbers(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def release(self, id: str, *, force: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ReleasePhoneNumberResponse:
+    async def release(self, id: str, *, force: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ReleasePhoneNumberResponse, PendingApproval]:
         """Release a phone number.
 
         ``DELETE /phone_numbers/{id}`` (releasePhoneNumber).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'delete', '/phone_numbers/{id}',
@@ -2769,10 +4905,12 @@ class AsyncAudiences(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def archive(self, audience_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ArchiveAudienceResponse:
+    async def archive(self, audience_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ArchiveAudienceResponse, PendingApproval]:
         """Archive an audience.
 
         ``DELETE /audiences/{audience_id}`` (archiveAudience).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'delete', '/audiences/{audience_id}',
@@ -2812,10 +4950,12 @@ class AsyncAudiences(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def remove_contact(self, audience_id: str, phone: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RemoveAudienceContactResponse:
+    async def remove_contact(self, audience_id: str, phone: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.RemoveAudienceContactResponse, PendingApproval]:
         """Remove a contact.
 
         ``DELETE /audiences/{audience_id}/contacts/{phone}`` (removeAudienceContact).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'delete', '/audiences/{audience_id}/contacts/{phone}',
@@ -2887,10 +5027,12 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def stop(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopDeploymentResponse:
+    async def stop(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopDeploymentResponse, PendingApproval]:
         """Stop an outbound deployment.
 
         ``POST /deployments/{id}/stop`` (stopDeployment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/deployments/{id}/stop',
@@ -2902,6 +5044,7 @@ class AsyncDeployments(AsyncResource):
         """Add people to a running open campaign.
 
         ``POST /deployments/{id}/contacts`` (addDeploymentContacts).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -2911,10 +5054,12 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
+    async def stop_inbound(self, agent_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopInboundDeploymentResponse, PendingApproval]:
         """Stop an inbound deployment.
 
         ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/deployments/inbound/{agent_id}/stop',
@@ -3023,23 +5168,23 @@ class AsyncDoNotCall(AsyncResource):
 class AsyncContacts(AsyncResource):
     """CRM records (contacts and other record kinds)."""
 
-    async def list(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListRecordsResponse:
+    async def list(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, sort: Optional[Literal['name', '-name', 'created_at', '-created_at', 'updated_at', '-updated_at']] = None, created_since: Optional[str] = None, updated_since: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListRecordsResponse:
         """List records.
 
         ``GET /contacts`` (listRecords).
         """
         return await self._do(
             'get', '/contacts',
-            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'page': page, 'page_size': page_size},
+            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'sort': sort, 'created_since': created_since, 'updated_since': updated_since, 'page': page, 'page_size': page_size},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.Record]:
+    def list_all(self, *, q: Optional[str] = None, stage: Optional[str] = None, tag: Optional[str] = None, kind: Optional[str] = None, sort: Optional[Literal['name', '-name', 'created_at', '-created_at', 'updated_at', '-updated_at']] = None, created_since: Optional[str] = None, updated_since: Optional[str] = None, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.Record]:
         """Every item of listRecords, fetching pages as you iterate (page pagination).
         """
         return self._pager(
             '/contacts', page_strategy('contacts'),
-            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'page': page, 'page_size': page_size},
+            path_params={}, query={'q': q, 'stage': stage, 'tag': tag, 'kind': kind, 'sort': sort, 'created_since': created_since, 'updated_since': updated_since, 'page': page, 'page_size': page_size},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -3397,6 +5542,18 @@ class AsyncAgents(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    async def rename(self, id: str, body: t.RenameAgentBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename an agent.
+
+        ``PATCH /agents/{id}`` (renameAgent).
+        """
+        return await self._do(
+            'patch', '/agents/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
     async def archive(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """Archive an agent.
 
@@ -3577,6 +5734,7 @@ class AsyncChat(AsyncResource):
         """Change a chat agent's settings.
 
         ``PATCH /chat/agents/{agent_id}`` (updateChatAgent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -3590,6 +5748,7 @@ class AsyncChat(AsyncResource):
         """Test a chat agent.
 
         ``POST /chat/agents/{agent_id}/test_turn`` (testChatAgent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/chat/agents/{agent_id}/test_turn',
@@ -3601,7 +5760,7 @@ class AsyncChat(AsyncResource):
 
 
 class AsyncCrm(AsyncResource):
-    """CRM: records, stages, forms, documents, follow-ups, views and imports (/crm)."""
+    """CRM: records, stages, forms, documents, follow-ups, views, imports and cases (/crm)."""
 
     async def get_setup(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """Get the CRM setup.
@@ -3611,6 +5770,52 @@ class AsyncCrm(AsyncResource):
         return await self._do(
             'get', '/crm/setup',
             path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_setup_plan(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Export the CRM setup as a plan.
+
+        ``GET /crm/setup/export`` (getCrmSetupPlan).
+        """
+        return await self._do(
+            'get', '/crm/setup/export',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_setup_doctor(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check the CRM setup.
+
+        ``GET /crm/setup/doctor`` (getCrmSetupDoctor).
+        """
+        return await self._do(
+            'get', '/crm/setup/doctor',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def dry_run_stage_gate(self, body: t.DryRunCrmStageGateBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Try a stage entry check.
+
+        ``POST /crm/setup/gate_dry_run`` (dryRunCrmStageGate).
+        """
+        return await self._do(
+            'post', '/crm/setup/gate_dry_run',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def simulate_journey(self, body: t.SimulateCrmJourneyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Simulate a record journey.
+
+        ``POST /crm/setup/simulate`` (simulateCrmJourney).
+        """
+        return await self._do(
+            'post', '/crm/setup/simulate',
+            path_params={}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -3688,6 +5893,7 @@ class AsyncCrm(AsyncResource):
         """Update a record's fields.
 
         ``PATCH /crm/records/{id}`` (updateCrmRecord).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'patch', '/crm/records/{id}',
@@ -3718,25 +5924,25 @@ class AsyncCrm(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def list_record_documents(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    async def list_record_documents(self, id: str, *, crm_case_id: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """List a record's documents.
 
         ``GET /crm/records/{id}/documents`` (listCrmRecordDocuments).
         """
         return await self._do(
             'get', '/crm/records/{id}/documents',
-            path_params={'id': id}, query={},
+            path_params={'id': id}, query={'crm_case_id': crm_case_id},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def list_record_files(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    async def list_record_files(self, id: str, *, crm_case_id: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
         """List a record's files.
 
         ``GET /crm/records/{id}/files`` (listCrmRecordFiles).
         """
         return await self._do(
             'get', '/crm/records/{id}/files',
-            path_params={'id': id}, query={},
+            path_params={'id': id}, query={'crm_case_id': crm_case_id},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -3744,6 +5950,7 @@ class AsyncCrm(AsyncResource):
         """Attach a file.
 
         ``POST /crm/records/{id}/files`` (attachCrmFile).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records/{id}/files',
@@ -3854,6 +6061,7 @@ class AsyncCrm(AsyncResource):
         """Save a view.
 
         ``POST /crm/views`` (saveCrmView).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/views',
@@ -3922,6 +6130,7 @@ class AsyncCrm(AsyncResource):
         """Add a note.
 
         ``POST /crm/records/{id}/notes`` (addCrmNote).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records/{id}/notes',
@@ -3934,6 +6143,7 @@ class AsyncCrm(AsyncResource):
         """Create a follow-up.
 
         ``POST /crm/records/{id}/follow_ups`` (createCrmFollowUp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records/{id}/follow_ups',
@@ -3946,6 +6156,7 @@ class AsyncCrm(AsyncResource):
         """Update a follow-up.
 
         ``PATCH /crm/follow_ups/{id}`` (updateCrmFollowUp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'patch', '/crm/follow_ups/{id}',
@@ -3958,6 +6169,7 @@ class AsyncCrm(AsyncResource):
         """Create a record.
 
         ``POST /crm/records`` (createCrmRecord).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records',
@@ -3982,6 +6194,7 @@ class AsyncCrm(AsyncResource):
         """Assign a reference number.
 
         ``POST /crm/records/{id}/ref_no`` (assignCrmReferenceNo).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records/{id}/ref_no',
@@ -3989,10 +6202,12 @@ class AsyncCrm(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def set_document_status(self, id: str, type: str, body: t.SetCrmDocumentStatusBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+    async def set_document_status(self, id: str, type: str, body: t.SetCrmDocumentStatusBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
         """Set a document status.
 
         ``POST /crm/records/{id}/documents/{type}/status`` (setCrmDocumentStatus).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/crm/records/{id}/documents/{type}/status',
@@ -4017,6 +6232,7 @@ class AsyncCrm(AsyncResource):
         """Draft a document.
 
         ``POST /crm/records/{id}/doc_drafts`` (draftCrmDocument).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/records/{id}/doc_drafts',
@@ -4029,6 +6245,7 @@ class AsyncCrm(AsyncResource):
         """Move a record to another stage.
 
         ``POST /crm/records/{id}/stage_moves`` (moveCrmRecordStage).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -4042,6 +6259,7 @@ class AsyncCrm(AsyncResource):
         """Submit a form.
 
         ``POST /crm/records/{id}/forms/{form_id}/submissions`` (submitCrmForm).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -4055,6 +6273,7 @@ class AsyncCrm(AsyncResource):
         """Share a form link.
 
         ``POST /crm/records/{id}/forms/{form_id}/links`` (createCrmFormLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -4068,6 +6287,7 @@ class AsyncCrm(AsyncResource):
         """Share an upload link.
 
         ``POST /crm/records/{id}/upload_links`` (createCrmUploadLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
@@ -4081,6 +6301,7 @@ class AsyncCrm(AsyncResource):
         """Map import columns.
 
         ``POST /crm/imports/columns`` (guessCrmImportColumns).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/crm/imports/columns',
@@ -4093,12 +6314,253 @@ class AsyncCrm(AsyncResource):
         """Import records.
 
         ``POST /crm/imports`` (importCrmRecords).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/crm/imports',
             path_params={}, query={},
             body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_cases(self, *, state: Optional[str] = None, stage: Optional[str] = None, owner_id: Optional[str] = None, pipeline: Optional[str] = None, record_id: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCasesResponse:
+        """List CRM cases.
+
+        ``GET /crm/cases`` (listCrmCases).
+        """
+        return await self._do(
+            'get', '/crm/cases',
+            path_params={}, query={'state': state, 'stage': stage, 'owner_id': owner_id, 'pipeline': pipeline, 'record_id': record_id, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_cases(self, *, state: Optional[str] = None, stage: Optional[str] = None, owner_id: Optional[str] = None, pipeline: Optional[str] = None, record_id: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.CrmCaseSummary]:
+        """Every item of listCrmCases, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/crm/cases', cursor_strategy('data'),
+            path_params={}, query={'state': state, 'stage': stage, 'owner_id': owner_id, 'pipeline': pipeline, 'record_id': record_id, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_case(self, body: t.CreateCrmCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Open a CRM case for a record.
+
+        ``POST /crm/cases`` (createCrmCase).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/crm/cases',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_pipelines(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmPipelinesResponse:
+        """List CRM pipelines.
+
+        ``GET /crm/pipelines`` (listCrmPipelines).
+        """
+        return await self._do(
+            'get', '/crm/pipelines',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_case(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Get a CRM case.
+
+        ``GET /crm/cases/{id}`` (getCrmCase).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_case(self, id: str, body: t.UpdateCrmCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCase:
+        """Update a CRM case.
+
+        ``PATCH /crm/cases/{id}`` (updateCrmCase).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'patch', '/crm/cases/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def move_case_stage(self, id: str, body: t.MoveCrmCaseStageBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CrmCase, PendingApproval]:
+        """Move a CRM case to another stage.
+
+        ``POST /crm/cases/{id}/stage_moves`` (moveCrmCaseStage).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/crm/cases/{id}/stage_moves',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_case_stage_gate(self, id: str, *, to: Optional[str] = None, target: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check a CRM case's stage gate.
+
+        ``GET /crm/cases/{id}/stage_gate`` (getCrmCaseStageGate).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/stage_gate',
+            path_params={'id': id}, query={'to': to, 'target': target},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_case_documents(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List a CRM case's documents.
+
+        ``GET /crm/cases/{id}/documents`` (listCrmCaseDocuments).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/documents',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_case_forms_checklist(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a CRM case's forms checklist.
+
+        ``GET /crm/cases/{id}/forms_checklist`` (getCrmCaseFormsChecklist).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/forms_checklist',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_case_timeline(self, id: str, *, page: Optional[int] = None, page_size: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a CRM case's timeline.
+
+        ``GET /crm/cases/{id}/timeline`` (getCrmCaseTimeline).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/timeline',
+            path_params={'id': id}, query={'page': page, 'pageSize': page_size},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_case_follow_ups(self, id: str, *, status: Optional[Literal['open', 'overdue', 'done', 'all']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCaseFollowUpsResponse:
+        """List a CRM case's follow-ups.
+
+        ``GET /crm/cases/{id}/follow_ups`` (listCrmCaseFollowUps).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/follow_ups',
+            path_params={'id': id}, query={'status': status, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_case_follow_ups(self, id: str, *, status: Optional[Literal['open', 'overdue', 'done', 'all']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[Dict[str, Any]]:
+        """Every item of listCrmCaseFollowUps, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/crm/cases/{id}/follow_ups', cursor_strategy('data'),
+            path_params={'id': id}, query={'status': status, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_case_parties(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmCasePartiesResponse:
+        """List a CRM case's parties.
+
+        ``GET /crm/cases/{id}/parties`` (listCrmCaseParties).
+        """
+        return await self._do(
+            'get', '/crm/cases/{id}/parties',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def add_case_party(self, id: str, body: t.AddCrmCasePartyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCaseParty:
+        """Add a party to a CRM case.
+
+        ``POST /crm/cases/{id}/parties`` (addCrmCaseParty).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/crm/cases/{id}/parties',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_case_party(self, id: str, party_id: str, body: t.UpdateCrmCasePartyBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CrmCaseParty:
+        """Update a party of a CRM case.
+
+        ``PATCH /crm/cases/{id}/parties/{party_id}`` (updateCrmCaseParty).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'patch', '/crm/cases/{id}/parties/{party_id}',
+            path_params={'id': id, 'party_id': party_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def remove_case_party(self, id: str, party_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RemoveCrmCasePartyResponse:
+        """Remove a party from a CRM case.
+
+        ``DELETE /crm/cases/{id}/parties/{party_id}`` (removeCrmCaseParty).
+        """
+        return await self._do(
+            'delete', '/crm/cases/{id}/parties/{party_id}',
+            path_params={'id': id, 'party_id': party_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_record_cases(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmRecordCasesResponse:
+        """List a record's cases.
+
+        ``GET /crm/records/{id}/cases`` (listCrmRecordCases).
+        """
+        return await self._do(
+            'get', '/crm/records/{id}/cases',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_record_relations(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListCrmRecordRelationsResponse:
+        """List a record's relations.
+
+        ``GET /crm/records/{id}/relations`` (listCrmRecordRelations).
+        """
+        return await self._do(
+            'get', '/crm/records/{id}/relations',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def link_record_relation(self, id: str, body: t.LinkCrmRecordRelationBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ContactRelation:
+        """Link a record to another.
+
+        ``POST /crm/records/{id}/relations`` (linkCrmRecordRelation).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/crm/records/{id}/relations',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def unlink_record_relation(self, id: str, relation_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UnlinkCrmRecordRelationResponse:
+        """Unlink a relation.
+
+        ``DELETE /crm/records/{id}/relations/{relation_id}`` (unlinkCrmRecordRelation).
+        """
+        return await self._do(
+            'delete', '/crm/records/{id}/relations/{relation_id}',
+            path_params={'id': id, 'relation_id': relation_id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -4175,6 +6637,7 @@ class AsyncDialer(AsyncResource):
         """Mark a dialer follow-up done.
 
         ``POST /dialer/follow-ups/{call_id}/done`` (markDialerFollowUpDone).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/dialer/follow-ups/{call_id}/done',
@@ -4198,6 +6661,7 @@ class AsyncDialer(AsyncResource):
         """Add a note to a finished call.
 
         ``POST /dialer/calls/{call_id}/notes`` (addDialerCallNote).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/dialer/calls/{call_id}/notes',
@@ -4335,6 +6799,7 @@ class AsyncWebhooks(AsyncResource):
         """Rotate the signing secret.
 
         ``POST /webhook_endpoints/{id}/rotate_secret`` (rotateWebhookEndpointSecret).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         """
         return await self._do(
             'post', '/webhook_endpoints/{id}/rotate_secret',
@@ -4346,6 +6811,17 @@ class AsyncWebhooks(AsyncResource):
 
 class AsyncOrganization(AsyncResource):
     """The organization, its members, integrations and API keys (read only)."""
+
+    async def list_my_organizations(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListMyOrganizationsResponse:
+        """List my organizations.
+
+        ``GET /me/organizations`` (listMyOrganizations).
+        """
+        return await self._do(
+            'get', '/me/organizations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
 
     async def get(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.OrganizationResponse:
         """Get the organization.
@@ -4431,10 +6907,1606 @@ class AsyncOrganization(AsyncResource):
 
 
 
-class AsyncSales(AsyncResource):
-    """Sales plays, prospects, drafts and threads (/sales).
+class AsyncAuditLog(AsyncResource):
+    """The audit log: who did what, when, and with which credential (/audit_events)."""
 
-    Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+    async def list(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, after_seq: Optional[int] = None, from_: Optional[str] = None, to: Optional[str] = None, category: Optional[Literal['access', 'config', 'api', 'auth', 'data', 'billing', 'integrations', 'staff']] = None, action: Optional[str] = None, actor_kind: Optional[str] = None, actor_id: Optional[str] = None, actor_email: Optional[str] = None, search: Optional[str] = None, target_type: Optional[str] = None, target_id: Optional[str] = None, outcome: Optional[Literal['success', 'failure', 'denied']] = None, format: Optional[Literal['json']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AuditEventList, t.AuditEventExport]:
+        """List audit events.
+
+        ``GET /audit_events`` (listAuditEvents).
+        """
+        return await self._do(
+            'get', '/audit_events',
+            path_params={}, query={'limit': limit, 'cursor': cursor, 'after_seq': after_seq, 'from': from_, 'to': to, 'category': category, 'action': action, 'actor_kind': actor_kind, 'actor_id': actor_id, 'actor_email': actor_email, 'search': search, 'target_type': target_type, 'target_id': target_id, 'outcome': outcome, 'format': format},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncInvoices(AsyncResource):
+    """Client invoices, what a record owes, and payments received (/invoices)."""
+
+    async def list(self, *, status: Optional[Literal['draft', 'issued', 'part_paid', 'paid', 'void', 'open', 'overdue']] = None, contact_id: Optional[str] = None, crm_case_id: Optional[str] = None, overdue: Optional[Literal['true', 'false']] = None, q: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.InvoiceList:
+        """List client invoices.
+
+        ``GET /invoices`` (listInvoices).
+        """
+        return await self._do(
+            'get', '/invoices',
+            path_params={}, query={'status': status, 'contact_id': contact_id, 'crm_case_id': crm_case_id, 'overdue': overdue, 'q': q, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all(self, *, status: Optional[Literal['draft', 'issued', 'part_paid', 'paid', 'void', 'open', 'overdue']] = None, contact_id: Optional[str] = None, crm_case_id: Optional[str] = None, overdue: Optional[Literal['true', 'false']] = None, q: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.Invoice]:
+        """Every item of listInvoices, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/invoices', cursor_strategy('data'),
+            path_params={}, query={'status': status, 'contact_id': contact_id, 'crm_case_id': crm_case_id, 'overdue': overdue, 'q': q, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get(self, invoice_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.InvoiceDetail:
+        """Get a client invoice.
+
+        ``GET /invoices/{invoice_id}`` (getInvoice).
+        """
+        return await self._do(
+            'get', '/invoices/{invoice_id}',
+            path_params={'invoice_id': invoice_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def record_payment(self, invoice_id: str, body: t.RecordInvoicePaymentBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.InvoicePaymentResult, PendingApproval]:
+        """Record a payment on a client invoice.
+
+        ``POST /invoices/{invoice_id}/payments`` (recordInvoicePayment).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/invoices/{invoice_id}/payments',
+            path_params={'invoice_id': invoice_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_case(self, invoice_id: str, body: t.SetInvoiceCaseBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.Invoice:
+        """Link a client invoice to a case.
+
+        ``PUT /invoices/{invoice_id}/case`` (setInvoiceCase).
+        """
+        return await self._do(
+            'put', '/invoices/{invoice_id}/case',
+            path_params={'invoice_id': invoice_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_contact_balance(self, contact_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ContactBalance:
+        """Get what a record owes.
+
+        ``GET /contacts/{contact_id}/balance`` (getContactBalance).
+        """
+        return await self._do(
+            'get', '/contacts/{contact_id}/balance',
+            path_params={'contact_id': contact_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncAgency(AsyncResource):
+    """For agencies: client workspaces, their limits and usage, template pushes and sign-up requests (/agency)."""
+
+    async def get(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.Agency:
+        """Get your agency.
+
+        ``GET /agency`` (getAgency).
+        """
+        return await self._do(
+            'get', '/agency',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_clients(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientList:
+        """List agency clients.
+
+        ``GET /agency/clients`` (listAgencyClients).
+        """
+        return await self._do(
+            'get', '/agency/clients',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_client(self, body: t.CreateAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientCreated:
+        """Create an agency client.
+
+        ``POST /agency/clients`` (createAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/agency/clients',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_client(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClient:
+        """Get an agency client.
+
+        ``GET /agency/clients/{client_id}`` (getAgencyClient).
+        """
+        return await self._do(
+            'get', '/agency/clients/{client_id}',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def suspend_client(self, client_id: str, body: t.SuspendAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyClient, PendingApproval]:
+        """Pause an agency client.
+
+        ``POST /agency/clients/{client_id}/suspend`` (suspendAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/agency/clients/{client_id}/suspend',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def resume_client(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClient:
+        """Resume an agency client.
+
+        ``POST /agency/clients/{client_id}/resume`` (resumeAgencyClient).
+        """
+        return await self._do(
+            'post', '/agency/clients/{client_id}/resume',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_client_limits(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Get a client's limits.
+
+        ``GET /agency/clients/{client_id}/limits`` (getAgencyClientLimits).
+        """
+        return await self._do(
+            'get', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_client_limits(self, client_id: str, body: t.SetAgencyClientLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Set a client's limits.
+
+        ``PUT /agency/clients/{client_id}/limits`` (setAgencyClientLimits).
+        """
+        return await self._do(
+            'put', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def patch_client_limits(self, client_id: str, body: t.PatchAgencyClientLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimits:
+        """Update a client's limits.
+
+        ``PATCH /agency/clients/{client_id}/limits`` (patchAgencyClientLimits).
+        """
+        return await self._do(
+            'patch', '/agency/clients/{client_id}/limits',
+            path_params={'client_id': client_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_limits(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyClientLimitsList:
+        """List limits across clients.
+
+        ``GET /agency/limits`` (listAgencyLimits).
+        """
+        return await self._do(
+            'get', '/agency/limits',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_limits(self, body: t.SetAgencyLimitsBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyLimitsResult, PendingApproval]:
+        """Set limits across clients.
+
+        ``PUT /agency/limits`` (setAgencyLimits).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/agency/limits',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_usage(self, *, month: Optional[str] = None, client_id: Optional[str] = None, format: Optional[Literal['json', 'csv']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyUsage:
+        """Get usage across clients.
+
+        ``GET /agency/usage`` (getAgencyUsage).
+        """
+        return await self._do(
+            'get', '/agency/usage',
+            path_params={}, query={'month': month, 'client_id': client_id, 'format': format},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_templates(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplates:
+        """List pushable templates.
+
+        ``GET /agency/templates`` (listAgencyTemplates).
+        """
+        return await self._do(
+            'get', '/agency/templates',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_template_pushes(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplatePushList:
+        """List template pushes.
+
+        ``GET /agency/template_pushes`` (listAgencyTemplatePushes).
+        """
+        return await self._do(
+            'get', '/agency/template_pushes',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def push_template(self, body: t.PushAgencyTemplateBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AgencyTemplatePush, PendingApproval]:
+        """Push a template to clients.
+
+        ``POST /agency/template_pushes`` (pushAgencyTemplate).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/agency/template_pushes',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_template_push(self, push_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencyTemplatePush:
+        """Get a template push.
+
+        ``GET /agency/template_pushes/{push_id}`` (getAgencyTemplatePush).
+        """
+        return await self._do(
+            'get', '/agency/template_pushes/{push_id}',
+            path_params={'push_id': push_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_signups(self, *, status: Optional[Literal['pending', 'approved', 'rejected', 'all']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignupList:
+        """List client sign-up requests.
+
+        ``GET /agency/signups`` (listAgencySignups).
+        """
+        return await self._do(
+            'get', '/agency/signups',
+            path_params={}, query={'status': status},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def approve_signup(self, signup_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignup:
+        """Approve a sign-up request.
+
+        ``POST /agency/signups/{signup_id}/approve`` (approveAgencySignup).
+        """
+        return await self._do(
+            'post', '/agency/signups/{signup_id}/approve',
+            path_params={'signup_id': signup_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def reject_signup(self, signup_id: str, body: t.RejectAgencySignupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AgencySignup:
+        """Reject a sign-up request.
+
+        ``POST /agency/signups/{signup_id}/reject`` (rejectAgencySignup).
+        """
+        return await self._do(
+            'post', '/agency/signups/{signup_id}/reject',
+            path_params={'signup_id': signup_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncSettings(AsyncResource):
+    """Workspace settings: people, teams, branches, layout, billing details, do-not-call and alerts (/settings)."""
+
+    async def list_member_performance(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> List[Dict[str, Any]]:
+        """List members with their AI apps and call results.
+
+        ``GET /settings/members/performance`` (settingsListMemberPerformance).
+        """
+        return await self._do(
+            'get', '/settings/members/performance',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def remove_member(self, user_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a person from the workspace.
+
+        ``DELETE /settings/members/{user_id}`` (settingsRemoveMember).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'delete', '/settings/members/{user_id}',
+            path_params={'user_id': user_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_member_role(self, user_id: str, body: t.SettingsSetMemberRoleBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change a member's workspace role.
+
+        ``PUT /settings/members/{user_id}/role`` (settingsSetMemberRole).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/members/{user_id}/role',
+            path_params={'user_id': user_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_invitations(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List pending invitations.
+
+        ``GET /settings/invitations`` (settingsListInvitations).
+        """
+        return await self._do(
+            'get', '/settings/invitations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def invite_member(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Invite a person to the workspace.
+
+        ``POST /settings/invitations`` (settingsInviteMember).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/settings/invitations',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def revoke_invitation(self, invitation_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Revoke a pending invitation.
+
+        ``POST /settings/invitations/{invitation_id}/revoke`` (settingsRevokeInvitation).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/settings/invitations/{invitation_id}/revoke',
+            path_params={'invitation_id': invitation_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_sales_teams(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List sales teams.
+
+        ``GET /settings/sales_teams`` (settingsListSalesTeams).
+        """
+        return await self._do(
+            'get', '/settings/sales_teams',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_sales_team(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Create a sales team.
+
+        ``POST /settings/sales_teams`` (settingsCreateSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/sales_teams',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def rename_sales_team(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename a sales team.
+
+        ``PATCH /settings/sales_teams/{team_id}`` (settingsRenameSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'patch', '/settings/sales_teams/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def delete_sales_team(self, team_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[None, PendingApproval]:
+        """Delete a sales team.
+
+        ``DELETE /settings/sales_teams/{team_id}`` (settingsDeleteSalesTeam).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'delete', '/settings/sales_teams/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_sales_team_members(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who is on a sales team.
+
+        ``PUT /settings/sales_teams/{team_id}/members`` (settingsSetSalesTeamMembers).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/sales_teams/{team_id}/members',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_sales_team_chat(self, team_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set a sales team's chat inboxes and routing.
+
+        ``PUT /settings/sales_teams/{team_id}/chat`` (settingsSetSalesTeamChat).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/sales_teams/{team_id}/chat',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_team_views(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the shared views pinned for each team.
+
+        ``GET /settings/team_views`` (settingsListTeamViews).
+        """
+        return await self._do(
+            'get', '/settings/team_views',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_team_view(self, team_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the views pinned for a team.
+
+        ``PUT /settings/sales_teams/{team_id}/view`` (settingsSetTeamView).
+        """
+        return await self._do(
+            'put', '/settings/sales_teams/{team_id}/view',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_branches(self, *, include_archived: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List branches.
+
+        ``GET /settings/branches`` (settingsListBranches).
+        """
+        return await self._do(
+            'get', '/settings/branches',
+            path_params={}, query={'include_archived': include_archived},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_branch(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Create a branch.
+
+        ``POST /settings/branches`` (settingsCreateBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/branches',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def branches_from_teams(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Preview or create one branch per sales team.
+
+        ``POST /settings/branches/from_teams`` (settingsBranchesFromTeams).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/branches/from_teams',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_branch_visibility(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who sees which branch.
+
+        ``PUT /settings/branches/settings`` (settingsSetBranchVisibility).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/branches/settings',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def compare_branches(self, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Compare branches over a date range.
+
+        ``GET /settings/branches/compare`` (settingsCompareBranches).
+        """
+        return await self._do(
+            'get', '/settings/branches/compare',
+            path_params={}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_branch(self, branch_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Update or archive a branch.
+
+        ``PATCH /settings/branches/{branch_id}`` (settingsUpdateBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'patch', '/settings/branches/{branch_id}',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def delete_branch(self, branch_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[None, PendingApproval]:
+        """Delete a branch.
+
+        ``DELETE /settings/branches/{branch_id}`` (settingsDeleteBranch).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'delete', '/settings/branches/{branch_id}',
+            path_params={'branch_id': branch_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_branch_members(self, branch_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set who is in a branch.
+
+        ``PUT /settings/branches/{branch_id}/members`` (settingsSetBranchMembers).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/branches/{branch_id}/members',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_branch_teams(self, branch_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set which teams belong to a branch.
+
+        ``PUT /settings/branches/{branch_id}/teams`` (settingsSetBranchTeams).
+        """
+        return await self._do(
+            'put', '/settings/branches/{branch_id}/teams',
+            path_params={'branch_id': branch_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_profile(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the workspace profile.
+
+        ``GET /settings/profile`` (settingsGetProfile).
+        """
+        return await self._do(
+            'get', '/settings/profile',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_profile(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Update the workspace profile (website, address, industry, size).
+
+        ``PUT /settings/profile`` (settingsUpdateProfile).
+        """
+        return await self._do(
+            'put', '/settings/profile',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def rename_workspace(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename the workspace.
+
+        ``PUT /settings/name`` (settingsRenameWorkspace).
+        """
+        return await self._do(
+            'put', '/settings/name',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_logo(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the workspace logo from an image URL.
+
+        ``PUT /settings/logo`` (settingsSetLogo).
+        """
+        return await self._do(
+            'put', '/settings/logo',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_timezone(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Set the workspace time zone.
+
+        ``PUT /settings/timezone`` (settingsSetTimezone).
+        """
+        return await self._do(
+            'put', '/settings/timezone',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_require_mfa(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Require two-step sign-in for everyone.
+
+        ``PUT /settings/require_mfa`` (settingsSetRequireMfa).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/require_mfa',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_layout(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the workspace layout.
+
+        ``GET /settings/layout`` (settingsGetLayout).
+        """
+        return await self._do(
+            'get', '/settings/layout',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_layout(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the workspace layout.
+
+        ``PUT /settings/layout`` (settingsSetLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/layout',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_layout_scopes(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List layouts set per role, team and person.
+
+        ``GET /settings/layouts/scopes`` (settingsListLayoutScopes).
+        """
+        return await self._do(
+            'get', '/settings/layouts/scopes',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_role_layout(self, role: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for a role.
+
+        ``PUT /settings/layouts/role/{role}`` (settingsSetRoleLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/layouts/role/{role}',
+            path_params={'role': role}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_team_layout(self, team_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for a team.
+
+        ``PUT /settings/layouts/team/{team_id}`` (settingsSetTeamLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/layouts/team/{team_id}',
+            path_params={'team_id': team_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_person_layout(self, user_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set the layout for one person.
+
+        ``PUT /settings/layouts/person/{user_id}`` (settingsSetPersonLayout).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/layouts/person/{user_id}',
+            path_params={'user_id': user_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_sso(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the single sign-on setup.
+
+        ``GET /settings/sso`` (settingsGetSso).
+        """
+        return await self._do(
+            'get', '/settings/sso',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def verify_sso_domain(self, domain: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check the DNS record for a claimed sign-on domain.
+
+        ``POST /settings/sso/domains/{domain}/verify`` (settingsVerifySsoDomain).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/sso/domains/{domain}/verify',
+            path_params={'domain': domain}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_billing(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the plan, minutes and wallet.
+
+        ``GET /settings/billing`` (settingsGetBilling).
+        """
+        return await self._do(
+            'get', '/settings/billing',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_plan_invoices(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List allgas's invoices to this workspace.
+
+        ``GET /settings/plan_invoices`` (settingsListPlanInvoices).
+        """
+        return await self._do(
+            'get', '/settings/plan_invoices',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_plan_invoice_pdf(self, invoice_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get the PDF link for one of agent's invoices.
+
+        ``GET /settings/plan_invoices/{invoice_id}/download`` (settingsGetPlanInvoicePdf).
+        """
+        return await self._do(
+            'get', '/settings/plan_invoices/{invoice_id}/download',
+            path_params={'invoice_id': invoice_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_billing_details(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read the billing details on allgas's invoices.
+
+        ``GET /settings/billing_details`` (settingsGetBillingDetails).
+        """
+        return await self._do(
+            'get', '/settings/billing_details',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_billing_details(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change the billing details on allgas's invoices.
+
+        ``PUT /settings/billing_details`` (settingsSetBillingDetails).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/billing_details',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_billing_history(self, *, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read wallet and minutes history.
+
+        ``GET /settings/billing_history`` (settingsGetBillingHistory).
+        """
+        return await self._do(
+            'get', '/settings/billing_history',
+            path_params={}, query={'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def check_minutes(self, *, required_minutes: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check minutes left and whether calls can start.
+
+        ``GET /settings/minutes`` (settingsCheckMinutes).
+        """
+        return await self._do(
+            'get', '/settings/minutes',
+            path_params={}, query={'requiredMinutes': required_minutes},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_auto_reload(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Read wallet auto-reload.
+
+        ``GET /settings/auto_reload`` (settingsGetAutoReload).
+        """
+        return await self._do(
+            'get', '/settings/auto_reload',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_auto_reload(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Change wallet auto-reload (primary owner).
+
+        ``PUT /settings/auto_reload`` (settingsSetAutoReload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/settings/auto_reload',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_do_not_call(self, *, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the do-not-call list.
+
+        ``GET /settings/do_not_call`` (settingsListDoNotCall).
+        """
+        return await self._do(
+            'get', '/settings/do_not_call',
+            path_params={}, query={'limit': limit, 'offset': offset},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def add_do_not_call(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Add a number to the do-not-call list.
+
+        ``POST /settings/do_not_call`` (settingsAddDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/do_not_call',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def check_do_not_call(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Check numbers against the do-not-call list.
+
+        ``POST /settings/do_not_call/check`` (settingsCheckDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/settings/do_not_call/check',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def remove_do_not_call(self, phone: str, *, include_opt_outs: Optional[bool] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a number from the do-not-call list.
+
+        ``DELETE /settings/do_not_call/{phone}`` (settingsRemoveDoNotCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'delete', '/settings/do_not_call/{phone}',
+            path_params={'phone': phone}, query={'include_opt_outs': include_opt_outs},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_whats_new(self, *, since: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.WhatsNew:
+        """What happened and what waits for you.
+
+        ``GET /whats_new`` (getWhatsNew).
+        """
+        return await self._do(
+            'get', '/whats_new',
+            path_params={}, query={'since': since},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_alert_settings(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AlertSettings:
+        """Get your alert channels.
+
+        ``GET /alert_settings`` (getAlertSettings).
+        """
+        return await self._do(
+            'get', '/alert_settings',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_alert_settings(self, body: t.AlertSettingsUpdate, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.AlertSettings:
+        """Change your alert channels.
+
+        ``PUT /alert_settings`` (updateAlertSettings).
+        """
+        return await self._do(
+            'put', '/alert_settings',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncIntegrations(AsyncResource):
+    """Connected apps: catalog, connect links, status, settings, Meta lead forms and triggers (/integrations)."""
+
+    async def list_connections(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List connected apps and what can be connected.
+
+        ``GET /integrations`` (integrationsListConnections).
+        """
+        return await self._do(
+            'get', '/integrations',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_catalog(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Apps that can be connected, by category.
+
+        ``GET /integrations/catalog`` (integrationsGetCatalog).
+        """
+        return await self._do(
+            'get', '/integrations/catalog',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def request_app(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Ask allgas to add an app that is not in the catalog.
+
+        ``POST /integrations/requests`` (integrationsRequestApp).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/integrations/requests',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """One connection and its status (poll this after a connect link).
+
+        ``GET /integrations/{connection_id}`` (integrationsGetConnection).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def rename_connection(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Rename a connection.
+
+        ``PATCH /integrations/{connection_id}`` (integrationsRenameConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'patch', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def remove_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Remove a connection.
+
+        ``DELETE /integrations/{connection_id}`` (integrationsRemoveConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'delete', '/integrations/{connection_id}',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_activity(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Recent calls and events on a connection.
+
+        ``GET /integrations/{connection_id}/activity`` (integrationsGetActivity).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/activity',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def start_connect(self, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Start connecting an app: a link for a person to open.
+
+        ``POST /integrations/connect_sessions`` (integrationsStartConnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/connect_sessions',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def start_shopify_connect(self, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Start connecting a Shopify store: a link for a person to open.
+
+        ``POST /integrations/shopify/connect_session`` (integrationsStartShopifyConnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/shopify/connect_session',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def start_reconnect(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Reconnect an app: a link for a person to open.
+
+        ``POST /integrations/{connection_id}/reconnect_session`` (integrationsStartReconnect).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/{connection_id}/reconnect_session',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def test_connection(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Test a connection and refresh its status.
+
+        ``POST /integrations/{connection_id}/test`` (integrationsTestConnection).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/integrations/{connection_id}/test',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_connection_settings(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Set which writes agents may make and which agents may use a connection.
+
+        ``PATCH /integrations/{connection_id}/settings`` (integrationsSetConnectionSettings).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'patch', '/integrations/{connection_id}/settings',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def replay_event(self, connection_id: str, event_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Replay an event a connection received.
+
+        ``POST /integrations/{connection_id}/events/{event_id}/replay`` (integrationsReplayEvent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/{connection_id}/events/{event_id}/replay',
+            path_params={'connection_id': connection_id, 'event_id': event_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_meta_lead_ads(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Meta Lead Ads: can it connect, and the current connection.
+
+        ``GET /integrations/meta_lead_ads/config`` (integrationsGetMetaLeadAds).
+        """
+        return await self._do(
+            'get', '/integrations/meta_lead_ads/config',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_meta_pages(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Meta Pages on a connection and which are connected.
+
+        ``GET /integrations/{connection_id}/meta/pages`` (integrationsListMetaPages).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/meta/pages',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_meta_pages(self, connection_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Choose which Meta Pages send leads.
+
+        ``PUT /integrations/{connection_id}/meta/pages`` (integrationsSetMetaPages).
+        """
+        return await self._do(
+            'put', '/integrations/{connection_id}/meta/pages',
+            path_params={'connection_id': connection_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_meta_forms(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Lead forms on the connected Meta Pages.
+
+        ``GET /integrations/{connection_id}/meta/forms`` (integrationsListMetaForms).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/meta/forms',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_meta_form(self, connection_id: str, form_id: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Turn a Meta lead form on or off and map its questions.
+
+        ``PUT /integrations/{connection_id}/meta/forms/{form_id}`` (integrationsSetMetaForm).
+        """
+        return await self._do(
+            'put', '/integrations/{connection_id}/meta/forms/{form_id}',
+            path_params={'connection_id': connection_id, 'form_id': form_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def send_meta_test_lead(self, connection_id: str, form_id: str, body: Optional[Dict[str, Any]] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Send a test lead through a Meta lead form.
+
+        ``POST /integrations/{connection_id}/meta/forms/{form_id}/test_lead`` (integrationsSendMetaTestLead).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/{connection_id}/meta/forms/{form_id}/test_lead',
+            path_params={'connection_id': connection_id, 'form_id': form_id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_triggers(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Events this app can start work from.
+
+        ``GET /integrations/{connection_id}/triggers`` (integrationsListTriggers).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/triggers',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_sheet_columns(self, connection_id: str, *, spreadsheet_id: Optional[str] = None, gid: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """A Google Sheet's tabs and headers, for a trigger's column map.
+
+        ``GET /integrations/{connection_id}/triggers/sheet_columns`` (integrationsGetSheetColumns).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/triggers/sheet_columns',
+            path_params={'connection_id': connection_id}, query={'spreadsheet_id': spreadsheet_id, 'gid': gid},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def set_trigger(self, connection_id: str, event: str, body: Dict[str, Any], *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Turn an app trigger on or off and set what it does.
+
+        ``PUT /integrations/{connection_id}/triggers/{event}`` (integrationsSetTrigger).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'put', '/integrations/{connection_id}/triggers/{event}',
+            path_params={'connection_id': connection_id, 'event': event}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_trigger_options(self, connection_id: str, *, event: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Choices for a trigger (event types, channels, pipelines).
+
+        ``GET /integrations/{connection_id}/trigger_options`` (integrationsGetTriggerOptions).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/trigger_options',
+            path_params={'connection_id': connection_id}, query={'event': event},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_trigger_events(self, connection_id: str, *, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Recent trigger events and what happened to each.
+
+        ``GET /integrations/{connection_id}/trigger_events`` (integrationsListTriggerEvents).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/trigger_events',
+            path_params={'connection_id': connection_id}, query={'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def replay_trigger_event(self, connection_id: str, event_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[Dict[str, Any], PendingApproval]:
+        """Run a trigger event again.
+
+        ``POST /integrations/{connection_id}/trigger_events/{event_id}/replay`` (integrationsReplayTriggerEvent).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/integrations/{connection_id}/trigger_events/{event_id}/replay',
+            path_params={'connection_id': connection_id, 'event_id': event_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_trigger_batches(self, connection_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Trigger batches waiting for a person.
+
+        ``GET /integrations/{connection_id}/trigger_batches`` (integrationsListTriggerBatches).
+        """
+        return await self._do(
+            'get', '/integrations/{connection_id}/trigger_batches',
+            path_params={'connection_id': connection_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncHeadless(AsyncResource):
+    """Dashboard steps as links and server-side actions: hand-offs, uploads, test calls, previews and payment links."""
+
+    async def list_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListHandoffsResponse:
+        """List hand-offs.
+
+        ``GET /handoffs`` (listHandoffs).
+        """
+        return await self._do(
+            'get', '/handoffs',
+            path_params={}, query={'kind': kind, 'status': status, 'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_handoff(self, body: t.CreateHandoffBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateHandoffResponse, PendingApproval]:
+        """Start a hand-off link.
+
+        ``POST /handoffs`` (createHandoff).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/handoffs',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_handoff(self, handoff_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetHandoffResponse:
+        """Poll a hand-off.
+
+        ``GET /handoffs/{handoff_id}`` (getHandoff).
+        """
+        return await self._do(
+            'get', '/handoffs/{handoff_id}',
+            path_params={'handoff_id': handoff_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def send_payment_link(self, body: t.SendPaymentLinkBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.SendPaymentLinkResponse, PendingApproval]:
+        """Send a payment link to yourself.
+
+        ``POST /billing/payment_links`` (sendPaymentLink).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/billing/payment_links',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_upload(self, body: t.CreateUploadBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateUploadResponse:
+        """Get an upload URL.
+
+        ``POST /uploads`` (createUpload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/uploads',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_upload(self, upload_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetUploadResponse:
+        """Get an upload.
+
+        ``GET /uploads/{upload_id}`` (getUpload).
+        """
+        return await self._do(
+            'get', '/uploads/{upload_id}',
+            path_params={'upload_id': upload_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def complete_upload(self, upload_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CompleteUploadResponse:
+        """Register an uploaded file.
+
+        ``POST /uploads/{upload_id}/complete`` (completeUpload).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/uploads/{upload_id}/complete',
+            path_params={'upload_id': upload_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_test_call(self, body: t.CreateTestCallBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CreateTestCallResponse, PendingApproval]:
+        """Ring a number with an agent (test call).
+
+        ``POST /test_calls`` (createTestCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/test_calls',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_test_call(self, test_call_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetTestCallResponse:
+        """Get a test call.
+
+        ``GET /test_calls/{test_call_id}`` (getTestCall).
+        """
+        return await self._do(
+            'get', '/test_calls/{test_call_id}',
+            path_params={'test_call_id': test_call_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_preview(self, body: t.CreatePreviewBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreatePreviewResponse:
+        """Get a preview link.
+
+        ``POST /previews`` (createPreview).
+        """
+        return await self._do(
+            'post', '/previews',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def revoke_preview(self, preview_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.RevokePreviewResponse:
+        """Revoke a preview link.
+
+        ``DELETE /previews/{preview_id}`` (revokePreview).
+        """
+        return await self._do(
+            'delete', '/previews/{preview_id}',
+            path_params={'preview_id': preview_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncKnowledge(AsyncResource):
+    """Workspace knowledge: the workspace map, why something did not happen, AI notes and setup templates."""
+
+    async def get_workspace_map(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetWorkspaceMapResponse:
+        """Get the workspace map.
+
+        ``GET /workspace_map`` (getWorkspaceMap).
+        """
+        return await self._do(
+            'get', '/workspace_map',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def explain_why(self, *, kind: Literal['call', 'message', 'follow_up', 'stage_move'], call_uuid: Optional[str] = None, phone: Optional[str] = None, email: Optional[str] = None, contact_id: Optional[str] = None, follow_up_id: Optional[str] = None, channel: Optional[Literal['whatsapp', 'sms', 'email', 'chat']] = None, to_stage: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ExplainWhyResponse:
+        """Explain why something did not happen.
+
+        ``GET /explain`` (explainWhy).
+        """
+        return await self._do(
+            'get', '/explain',
+            path_params={}, query={'kind': kind, 'call_uuid': call_uuid, 'phone': phone, 'email': email, 'contact_id': contact_id, 'follow_up_id': follow_up_id, 'channel': channel, 'to_stage': to_stage},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListAiNotesResponse:
+        """List AI notes.
+
+        ``GET /ai_notes`` (listAiNotes).
+        """
+        return await self._do(
+            'get', '/ai_notes',
+            path_params={}, query={'topic': topic, 'search': search, 'limit': limit},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_ai_note(self, body: t.CreateAiNoteBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateAiNoteResponse:
+        """Save an AI note.
+
+        ``POST /ai_notes`` (createAiNote).
+        """
+        return await self._do(
+            'post', '/ai_notes',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def update_ai_note(self, id: str, body: t.UpdateAiNoteBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.UpdateAiNoteResponse:
+        """Edit an AI note.
+
+        ``PATCH /ai_notes/{id}`` (updateAiNote).
+        """
+        return await self._do(
+            'patch', '/ai_notes/{id}',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def forget_ai_note(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ForgetAiNoteResponse:
+        """Forget an AI note.
+
+        ``DELETE /ai_notes/{id}`` (forgetAiNote).
+        """
+        return await self._do(
+            'delete', '/ai_notes/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_setup_templates(self, *, locale: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListSetupTemplatesResponse:
+        """List setup templates.
+
+        ``GET /vertical_templates`` (listSetupTemplates).
+        """
+        return await self._do(
+            'get', '/vertical_templates',
+            path_params={}, query={'locale': locale},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_setup_template(self, key: str, *, locale: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetSetupTemplateResponse:
+        """Get a setup template.
+
+        ``GET /vertical_templates/{key}`` (getSetupTemplate).
+        """
+        return await self._do(
+            'get', '/vertical_templates/{key}',
+            path_params={'key': key}, query={'locale': locale},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def preview_setup_template(self, key: str, body: Optional[t.PreviewSetupTemplateBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PreviewSetupTemplateResponse:
+        """Preview a setup template.
+
+        ``POST /vertical_templates/{key}/dry_run`` (previewSetupTemplate).
+        """
+        return await self._do(
+            'post', '/vertical_templates/{key}/dry_run',
+            path_params={'key': key}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncFlows(AsyncResource):
+    """Whole setups and launches in one call, a dry run by default (/flows). A real run needs your own idempotency_key: send the same one again to carry on after an approval."""
+
+    async def agent_setup(self, body: t.FlowAgentSetupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowAgentSetupResponse:
+        """Set up a voice agent (flow).
+
+        ``POST /flows/agent_setup`` (flowAgentSetup).
+        """
+        return await self._do(
+            'post', '/flows/agent_setup',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def contact_import(self, body: t.FlowContactImportBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowContactImportResponse:
+        """Import contacts (flow).
+
+        ``POST /flows/contact_import`` (flowContactImport).
+        """
+        return await self._do(
+            'post', '/flows/contact_import',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def campaign_launch(self, body: t.FlowCampaignLaunchBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowCampaignLaunchResponse:
+        """Launch a calling campaign (flow).
+
+        ``POST /flows/campaign_launch`` (flowCampaignLaunch).
+        """
+        return await self._do(
+            'post', '/flows/campaign_launch',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def workspace_setup(self, body: t.FlowWorkspaceSetupBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.FlowWorkspaceSetupResponse:
+        """Set up the workspace (flow).
+
+        ``POST /flows/workspace_setup`` (flowWorkspaceSetup).
+        """
+        return await self._do(
+            'post', '/flows/workspace_setup',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+
+
+class AsyncSales(AsyncResource):
+    """Sales plays, prospects, drafts, threads and revenue items (/sales, /revenue).
+
+    Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
     """
 
     experimental = True
@@ -4443,7 +8515,7 @@ class AsyncSales(AsyncResource):
         """List Sales AI plays.
 
         ``GET /sales/plays`` (listSalesPlays).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/plays',
@@ -4455,7 +8527,7 @@ class AsyncSales(AsyncResource):
         """List a play's runs.
 
         ``GET /sales/plays/{slug}/runs`` (listSalesPlayRuns).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/plays/{slug}/runs',
@@ -4467,7 +8539,7 @@ class AsyncSales(AsyncResource):
         """List a play's prospects.
 
         ``GET /sales/plays/{slug}/prospects`` (listSalesProspects).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/plays/{slug}/prospects',
@@ -4479,8 +8551,9 @@ class AsyncSales(AsyncResource):
         """Run a play.
 
         ``POST /sales/plays/{slug}/run`` (runSalesPlay).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
         May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'post', '/sales/plays/{slug}/run',
@@ -4492,7 +8565,7 @@ class AsyncSales(AsyncResource):
         """List drafts.
 
         ``GET /sales/drafts`` (listSalesDrafts).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/drafts',
@@ -4504,7 +8577,7 @@ class AsyncSales(AsyncResource):
         """Edit a draft.
 
         ``PATCH /sales/drafts/{id}`` (updateSalesDraft).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'patch', '/sales/drafts/{id}',
@@ -4517,7 +8590,8 @@ class AsyncSales(AsyncResource):
         """Skip a draft.
 
         ``POST /sales/drafts/{id}/skip`` (skipSalesDraft).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'post', '/sales/drafts/{id}/skip',
@@ -4530,7 +8604,7 @@ class AsyncSales(AsyncResource):
         """List threads.
 
         ``GET /sales/threads`` (listSalesThreads).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/threads',
@@ -4542,11 +8616,145 @@ class AsyncSales(AsyncResource):
         """Get a thread.
 
         ``GET /sales/threads/{id}`` (getSalesThread).
-        Experimental: the Sales API is switched off for every organization, so these calls answer an error until it is switched on for yours. Names and shapes may change without a major version.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
         """
         return await self._do(
             'get', '/sales/threads/{id}',
             path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_contact_brief(self, contact_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a contact's revenue brief.
+
+        ``GET /revenue/contacts/{contactId}/brief`` (getRevenueContactBrief).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/contacts/{contactId}/brief',
+            path_params={'contactId': contact_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_account_brief(self, domain: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get an account brief.
+
+        ``GET /revenue/accounts/{domain}/brief`` (getRevenueAccountBrief).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/accounts/{domain}/brief',
+            path_params={'domain': domain}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_revenue_meetings(self, *, day: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List the day's meetings.
+
+        ``GET /revenue/today/meetings`` (listRevenueMeetings).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/today/meetings',
+            path_params={}, query={'day': day},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_revenue_signals(self, *, status: Optional[str] = None, before: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List revenue signals.
+
+        ``GET /revenue/signals`` (listRevenueSignals).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/signals',
+            path_params={}, query={'status': status, 'before': before, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_revenue_accounts(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List researched accounts.
+
+        ``GET /revenue/accounts`` (listRevenueAccounts).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/accounts',
+            path_params={}, query={'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_icp(self, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get the ideal customer profile.
+
+        ``GET /revenue/icp`` (getRevenueIcp).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/icp',
+            path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_agent_metric(self, key: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get a revenue agent's metric.
+
+        ``GET /revenue/agents/{key}/metric`` (getRevenueAgentMetric).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/agents/{key}/metric',
+            path_params={'key': key}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_ask_metric(self, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get Ask Revenue stats.
+
+        ``GET /revenue/ask/metric`` (getRevenueAskMetric).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/ask/metric',
+            path_params={}, query={'from': from_, 'to': to},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_revenue_usage(self, *, month: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Get revenue agent usage.
+
+        ``GET /revenue/usage`` (getRevenueUsage).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/usage',
+            path_params={}, query={'month': month},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_revenue_items(self, *, agent_key: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """List pending revenue items.
+
+        ``GET /revenue/items`` (listRevenueItems).
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'get', '/revenue/items',
+            path_params={}, query={'agent_key': agent_key, 'limit': limit, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def decide_revenue_item(self, approval_id: str, body: t.DecideRevenueItemBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Dict[str, Any]:
+        """Decide a revenue item.
+
+        ``POST /revenue/items/{approvalId}/decide`` (decideRevenueItem).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        Experimental: the Sales API is switched on per organization, so these calls answer an error until it is on for yours. Names and shapes may change without a major version.
+        """
+        return await self._do(
+            'post', '/revenue/items/{approvalId}/decide',
+            path_params={'approvalId': approval_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 

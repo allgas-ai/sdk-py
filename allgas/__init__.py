@@ -9,11 +9,9 @@ from . import types
 from ._approval import PendingApproval, is_pending_approval
 from ._client import Allgas, AsyncAllgas
 from ._core import (
-    AUTO_IDEMPOTENCY_ROUTES,
     DEFAULT_BASE_URL,
     DEFAULT_MAX_RETRY_WAIT,
     DEFAULT_API_VERSION,
-    IDEMPOTENT_WRITE_ROUTES,
     honours_idempotency_key,
     idempotency_key,
 )
@@ -36,6 +34,7 @@ from ._errors import (
     code_for_status,
     parse_retry_after,
 )
+from ._generated.routes import AUTO_IDEMPOTENCY_ROUTES, IDEMPOTENT_WRITE_ROUTES
 from ._pagination import AsyncPaginator, SyncPaginator
 from ._types import ApprovalHold, AllgasResponse
 from ._version import __version__

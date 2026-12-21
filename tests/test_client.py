@@ -8,7 +8,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import httpx
 import pytest
-from helpers import async_client, body_of, client, json_, text_
+from helpers import Recorder, async_client, body_of, client, json_, text_
 
 from allgas import (
     AUTO_IDEMPOTENCY_ROUTES,
@@ -197,6 +197,26 @@ class TestIdempotency:
         assert all(c.headers.get("idempotency-key") for c in calls)
         assert str(calls[2].url) == "https://api.allgas.ai/api/v1/agents/agent_1/cases"
 
+    def test_adds_a_key_to_every_post_and_patch_the_api_dedupes_and_to_put_and_delete_only_when_held(self):
+        sdk, calls, _ = client([json_(200, {})])
+        sdk.crm.add_note("r1", {"body": "hi"})
+        sdk.headless.create_upload({})  # the API refuses this one without a key
+        sdk.settings.remove_member("u1")
+        for c in calls:
+            assert UUID4.match(c.headers["idempotency-key"])
+        sdk.settings.set_timezone({"timezone": "UTC"})
+        sdk.assistants.create({})
+        assert "idempotency-key" not in calls[3].headers
+        assert "idempotency-key" not in calls[4].headers
+
+    def test_never_makes_up_a_key_for_a_flow(self):
+        # The caller needs the same key to carry on after an approval.
+        sdk, calls, _ = client([json_(200, {})])
+        sdk.flows.campaign_launch({"dry_run": False})
+        sdk.flows.campaign_launch({"dry_run": False}, idempotency_key="launch-1")
+        assert "idempotency-key" not in calls[0].headers
+        assert calls[1].headers["idempotency-key"] == "launch-1"
+
     def test_does_not_add_keys_to_other_writes_or_when_auto_idempotency_is_off(self):
         sdk, calls, _ = client([json_(200, {})], auto_idempotency=False)
         sdk.calls.create({"agent_id": AGENT_ID, "to_number": "1", "country_code": "1"})
@@ -287,7 +307,7 @@ class TestRetries:
         assert calls[1].headers["idempotency-key"] == "w1"
         assert honours_idempotency_key("post", "/webhook_endpoints")
         assert not honours_idempotency_key("patch", "/webhook_endpoints/e1")
-        assert not honours_idempotency_key("post", "/webhook_endpoints/e1/rotate_secret")
+        assert honours_idempotency_key("post", "/webhook_endpoints/e1/rotate_secret")
 
     def test_gives_webhook_endpoint_create_an_automatic_key_reused_on_retry(self):
         sdk, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
@@ -675,7 +695,7 @@ class TestRetryBudget:
         assert len(calls) == 2
         assert sleeps == [12]
 
-    def test_retries_a_keyed_dialer_note_but_never_an_unkeyed_one(self):
+    def test_retries_a_keyed_dialer_note_but_never_one_sent_without_a_key(self):
         sdk, calls, _ = client([json_(502, {}), json_(201, {"success": True, "data": {}})])
         sdk.dialer.add_call_note("c1", {"note": "hi"}, idempotency_key="k1")
         assert len(calls) == 2
@@ -683,13 +703,38 @@ class TestRetryBudget:
 
         sdk, calls, _ = client([json_(502, {}), json_(201, {})])
         with pytest.raises(AllgasError):
-            sdk.dialer.add_call_note("c1", {"note": "hi"})
+            sdk.dialer.add_call_note("c1", {"note": "hi"}, idempotency_key=False)
         assert len(calls) == 1
 
-    def test_new_rolling_out_writes_are_deduped_only_where_the_api_dedupes_them(self):
+    def test_writes_are_deduped_only_where_the_api_dedupes_them(self):
         assert honours_idempotency_key("PATCH", "/chat/agents/a1")
         assert honours_idempotency_key("POST", "/chat/agents/a1/test_turn")
         assert honours_idempotency_key("POST", "/dialer/follow-ups/c1/done")
-        assert not honours_idempotency_key("POST", "/webhook_endpoints/w1/rotate_secret")
+        assert honours_idempotency_key("POST", "/webhook_endpoints/w1/rotate_secret")
         assert not honours_idempotency_key("POST", "/agents/a1/archive")
         assert DEFAULT_MAX_RETRY_WAIT == 20.0
+
+
+class TestRecordingUrl:
+    LINK = "https://storage.example.com/recordings/c1.wav?sig=abc"
+
+    def test_returns_the_signed_link_without_following_it(self):
+        def redirect(req):
+            return httpx.Response(302, headers={"location": self.LINK})
+
+        rec = Recorder([redirect])
+        # Even with a client that follows redirects: the API key must not travel with the request.
+        http = httpx.Client(transport=httpx.MockTransport(rec), follow_redirects=True)
+        sdk = Allgas(api_key="ag_live_test_key", http_client=http)
+        assert sdk.calls.get_recording_url("c1") == self.LINK
+        assert len(rec.calls) == 1
+
+        asdk, acalls, _ = async_client([redirect])
+        assert asyncio.run(asdk.calls.get_recording_url("c1")) == self.LINK
+        assert len(acalls) == 1
+
+    def test_raises_the_api_error_when_there_is_no_recording(self):
+        sdk, _, _ = client([json_(404, {"error": {"code": "recording_not_found", "message": "none"}})])
+        with pytest.raises(AllgasError) as e:
+            sdk.calls.get_recording_url("c1")
+        assert e.value.code == "recording_not_found"

@@ -18,6 +18,7 @@ import httpx
 
 from ._approval import PendingApproval, looks_pending
 from ._errors import AllgasConnectionError, AllgasError, AllgasSdkError, AllgasTimeoutError
+from ._generated.routes import AUTO_IDEMPOTENCY_ROUTES, IDEMPOTENT_WRITE_ROUTES, REDIRECT_ROUTES
 from ._types import AllgasResponse
 from ._version import __version__
 
@@ -38,54 +39,12 @@ DEFAULT_MAX_RETRY_AFTER = 60.0
 #: Most seconds one request spends waiting between its retries (backoff and Retry-After together).
 DEFAULT_MAX_RETRY_WAIT = 20.0
 
-#: Writes that get an automatic Idempotency-Key (when auto_idempotency is on). Mirrors sdk-ts.
-AUTO_IDEMPOTENCY_ROUTES = frozenset(
-    {
-        "post /calls",
-        "post /phone_numbers",
-        "post /deployments",
-        "post /deployments/inbound",
-        "post /deployments/{id}/contacts",
-        "post /chat/conversations",
-        "post /chat/conversations/{id}/messages",
-        "post /agents",
-        "post /agents/{id}/cases",
-        "post /webhook_endpoints",
-    }
-)
-
-#: POST/PATCH routes where the API dedupes by Idempotency-Key (a retry with the same key and body replays the first
-#: answer). Only these writes are retried, and only when they carry a key: other routes ignore the header, so a retry
-#: after a timeout could create a second resource. ``*`` matches the rest of the path. Mirrors sdk-ts.
-IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
-    "post /calls",
-    "post /phone_numbers",
-    "post /deployments",
-    "post /deployments/inbound",
-    "post /deployments/{id}/contacts",
-    "post /chat/conversations",
-    "post /chat/conversations/{id}/messages",
-    "post /agents",
-    "post /agents/{id}/cases",
-    "post /crm/*",
-    "patch /crm/*",
-    "post /sales/plays/{slug}/run",
-    "post /sales/drafts/{id}/skip",
-    "post /webhook_endpoints",
-    "post /dialer/follow-ups/{call_id}/done",
-    "post /dialer/calls/{call_id}/notes",
-    "patch /chat/agents/{agent_id}",
-    "post /chat/agents/{agent_id}/test_turn",
-)
-
 
 def _route_matcher(route: str) -> Tuple[str, "re.Pattern[str]"]:
     method, path = route.split(" ", 1)
     parts = []
     for seg in path.split("/"):
-        if seg == "*":
-            parts.append(".+")
-        elif re.fullmatch(r"\{[^}]+\}", seg):
+        if re.fullmatch(r"\{[^}]+\}", seg):
             parts.append("[^/]+")
         else:
             parts.append(re.escape(seg))
@@ -165,6 +124,8 @@ class _Prepared:
     files: Optional[Mapping[str, Any]]
     max_retries: int
     timeout: float
+    #: The route answers with a redirect to a signed link: return the link, never follow it.
+    answers_link: bool = False
 
 
 class BaseCore:
@@ -290,6 +251,7 @@ class BaseCore:
             files=files,
             max_retries=retries,
             timeout=self.timeout if timeout is None else timeout,
+            answers_link=route in REDIRECT_ROUTES,
         )
 
     @staticmethod
@@ -302,9 +264,10 @@ class BaseCore:
             return AllgasTimeoutError(f"The request timed out after {timeout} s.")
         return AllgasConnectionError(f"Could not reach the allgas API: {err}")
 
-    def _finish(self, response: httpx.Response) -> Union[AllgasResponse[Any], AllgasError]:
-        parsed = _read_body(response)
-        if response.is_success:
+    def _finish(self, response: httpx.Response, answers_link: bool) -> Union[AllgasResponse[Any], AllgasError]:
+        link = response.headers.get("location") if answers_link and response.is_redirect else None
+        parsed = link or _read_body(response)
+        if response.is_success or link:
             data: Any = parsed
             if response.status_code == 202 and looks_pending(parsed):
                 data = PendingApproval.from_body(parsed)
@@ -378,6 +341,7 @@ class SyncCore(BaseCore):
                 response = self._client.request(
                     p.method, p.url, headers=p.headers, content=p.content, data=p.data, files=p.files,
                     timeout=self._httpx_timeout(p.timeout),
+                    follow_redirects=False if p.answers_link else httpx.USE_CLIENT_DEFAULT,
                 )
             except httpx.TransportError as err:
                 wrapped = self._wrap_transport_error(err, p.timeout)
@@ -388,7 +352,7 @@ class SyncCore(BaseCore):
                     attempt += 1
                     continue
                 raise wrapped from err
-            result = self._finish(response)
+            result = self._finish(response, p.answers_link)
             if isinstance(result, AllgasResponse):
                 return result
             wait = self._retry_wait(result, attempt, waited) if attempt < p.max_retries else None
@@ -440,6 +404,7 @@ class AsyncCore(BaseCore):
                 response = await self._client.request(
                     p.method, p.url, headers=p.headers, content=p.content, data=p.data, files=p.files,
                     timeout=self._httpx_timeout(p.timeout),
+                    follow_redirects=False if p.answers_link else httpx.USE_CLIENT_DEFAULT,
                 )
             except httpx.TransportError as err:
                 wrapped = self._wrap_transport_error(err, p.timeout)
@@ -450,7 +415,7 @@ class AsyncCore(BaseCore):
                     attempt += 1
                     continue
                 raise wrapped from err
-            result = self._finish(response)
+            result = self._finish(response, p.answers_link)
             if isinstance(result, AllgasResponse):
                 return result
             wait = self._retry_wait(result, attempt, waited) if attempt < p.max_retries else None

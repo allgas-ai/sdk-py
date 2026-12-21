@@ -31,7 +31,7 @@ Issues = "https://github.com/allgas-ai/sdk-py/issues"
 packages = ["allgas"]
 
 [tool.hatch.build.targets.sdist]
-include = ["allgas", "spec", "scripts", "tests", "README.md", "LICENSE"]
+include = ["allgas", "README.md", "LICENSE"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

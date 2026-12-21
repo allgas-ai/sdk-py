@@ -15,14 +15,15 @@ through PyPI Trusted Publishing (OIDC); there are no API tokens in this repo or 
    Not done yet for `allgas-ai`. A pending publisher does NOT reserve the name: anyone can still register `allgas-ai`
    until the first publish creates the project, so publish soon (or upload once by hand) to hold it.
 3. GitHub -> repo Settings -> Environments -> `pypi`, deployments limited to tags `v*` (done 2026-11-06).
-   Required reviewers are not available for a private repo on the current GitHub plan; until then, anyone
-   who can publish a GitHub release can publish to PyPI. Add reviewers if the repo goes public or the plan allows.
+   There are no required reviewers yet, so anyone who can publish a GitHub release can publish to PyPI. The repo is
+   public now, so reviewers can be added there.
 4. Optional, for dry runs: the same on https://test.pypi.org (separate account) with environment `testpypi`,
    and create a `testpypi` environment on GitHub.
 
 ## Each release
 
-1. On a branch, bump `allgas/_version.py` and `version` in `pyproject.toml` (same value), merge to `main`.
+1. On a branch, bump `allgas/_version.py` and `version` in `pyproject.toml` (same value), add it to `CHANGELOG.md`, merge
+   to `main`.
 2. Optional dry run: Actions -> release -> Run workflow, tick `testpypi`. Check
    `pip install -i https://test.pypi.org/simple/ --extra-index-url https://pypi.org/simple/ allgas-ai`.
 3. GitHub -> Releases -> Draft a new release, new tag `vX.Y.Z` on `main` (must equal the package version),

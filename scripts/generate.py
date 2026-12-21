@@ -9,10 +9,11 @@ Writes:
   allgas/_generated/schemas.py    TypedDicts for every schema, request body, query and response in the spec
   allgas/_generated/resources.py  sync + async resource classes (one typed method per operation, per RESOURCES below)
   allgas/_generated/request.py    typed overloads of client.request(method, path, ...) for every operation
+  allgas/_generated/routes.py     the routes that take an Idempotency-Key or answer with a redirect
 
 RESOURCES groups operations the way the TypeScript SDK (sdk-ts/src/resources.ts) does, with Python names.
-Every operation in the spec must have an entry: the script fails if one has none, or if an entry names an operation
-the spec does not have. Resources marked "experimental" get a note in their docstrings.
+Every other operation gets a generated method on the resource for its tag (TAGS): the script fails if a tag has no entry
+there, or if RESOURCES names an operation the spec does not have. Resources marked "experimental" get a note in their docstrings.
 """
 from __future__ import annotations
 
@@ -27,20 +28,6 @@ from typing import Any, Dict, List, Optional, Tuple
 ROOT = Path(__file__).resolve().parent.parent
 VENDORED = ROOT / "spec" / "openapi.json"
 OUT = ROOT / "allgas" / "_generated"
-
-# Writes the API may hold for a person to approve (HTTP 202 pending_approval). Mirrors HoldableRoute in sdk-ts.
-HOLDABLE = {
-    "post /calls", "post /deployments", "post /phone_numbers",
-    "post /agents/{id}/cases", "post /chat/conversations", "post /chat/conversations/{id}/messages",
-}
-
-# Writes that get an automatic Idempotency-Key. Mirrors AUTO_IDEMPOTENCY_ROUTES in sdk-ts (kept in allgas/_core.py).
-AUTO_IDEMPOTENCY_NOTE = {
-    "post /calls", "post /phone_numbers", "post /deployments", "post /deployments/inbound",
-    "post /chat/conversations", "post /chat/conversations/{id}/messages", "post /agents", "post /agents/{id}/cases",
-    "post /webhook_endpoints",
-}
-
 
 def m(name: str, op: str, **extra: Any) -> Dict[str, Any]:
     return {"name": name, "op": op, **extra}
@@ -57,6 +44,8 @@ RESOURCES: List[Dict[str, Any]] = [
         m("list", "listCalls"),
         pager("list_all", "listCalls", "offset", "CallSummary", "data"),
         m("retrieve", "retrieveCall"),
+        m("get_recording_url", "downloadCallRecording",
+          doc="A short-lived signed link to the recording: fetch it promptly, without your API key, to get the audio."),
     ]},
     {"cls": "Assistants", "attr": "assistants", "doc": "Assistants (voice agents): ``/assistants``.", "methods": [
         m("list", "listAssistants"),
@@ -182,9 +171,10 @@ RESOURCES: List[Dict[str, Any]] = [
 # Every other operation gets a generated method on the resource for its tag (its first tag in the spec). Names mirror
 # sdk-ts (scripts/generate.mjs TAGS): the operationId without the area's noun, in snake_case (getAssistantFlow ->
 # assistants.get_flow, searchCrmRecords -> crm.search_records). A tag with no entry here fails the run, so a new API area
-# gets a deliberate name before it ships. "cls" names an existing RESOURCES class or a new one.
-SALES_NOTE = ("Experimental: the Sales API is switched off for every organization, so these calls answer an error "
-              "until it is switched on for yours. Names and shapes may change without a major version.")
+# gets a deliberate name before it ships. "cls" names an existing RESOURCES class, a new one, or one an earlier tag made.
+# A lower-case noun in "strip" is only removed from the front.
+SALES_NOTE = ("Experimental: the Sales API is switched on per organization, so these calls answer an error "
+              "until it is on for yours. Names and shapes may change without a major version.")
 TAGS: Dict[str, Dict[str, Any]] = {
     "Calls": {"cls": "Calls", "strip": ["Call"]},
     "Assistants": {"cls": "Assistants", "strip": ["Assistant"]},
@@ -200,15 +190,38 @@ TAGS: Dict[str, Dict[str, Any]] = {
     "Agents": {"cls": "Agents", "strip": ["Agent"]},
     "Chat": {"cls": "Chat", "strip": ["Chat"]},
     "CRM": {"cls": "Crm", "attr": "crm", "strip": ["Crm"],
-            "doc": "CRM: records, stages, forms, documents, follow-ups, views and imports (/crm)."},
+            "doc": "CRM: records, stages, forms, documents, follow-ups, views, imports and cases (/crm)."},
+    "CRM Cases": {"cls": "Crm", "strip": ["Crm"]},
     "Dialer": {"cls": "Dialer", "attr": "dialer", "strip": ["Dialer"],
                "doc": "Dialer sessions, analytics, follow-ups and lead briefs (/dialer)."},
     "Webhooks": {"cls": "Webhooks", "attr": "webhooks", "strip": ["Webhook"],
                  "doc": "Webhook endpoints, their deliveries, and the event types (/webhook_endpoints, /events)."},
     "Admin": {"cls": "Organization", "attr": "organization", "strip": ["Organization"],
               "doc": "The organization, its members, integrations and API keys (read only)."},
+    "Audit log": {"cls": "AuditLog", "attr": "audit_log", "strip": ["AuditEvents"],
+                  "doc": "The audit log: who did what, when, and with which credential (/audit_events)."},
+    "Invoices": {"cls": "Invoices", "attr": "invoices", "strip": ["Invoices", "Invoice"],
+                 "doc": "Client invoices, what a record owes, and payments received (/invoices)."},
+    "Agency": {"cls": "Agency", "attr": "agency", "strip": ["Agency"],
+               "doc": "For agencies: client workspaces, their limits and usage, template pushes and sign-up requests "
+                      "(/agency)."},
+    "Settings": {"cls": "Settings", "attr": "settings", "strip": ["settings"],
+                 "doc": "Workspace settings: people, teams, branches, layout, billing details, do-not-call and alerts "
+                        "(/settings)."},
+    "Integrations": {"cls": "Integrations", "attr": "integrations", "strip": ["integrations"],
+                     "doc": "Connected apps: catalog, connect links, status, settings, Meta lead forms and triggers "
+                            "(/integrations)."},
+    "Headless": {"cls": "Headless", "attr": "headless", "strip": [],
+                 "doc": "Dashboard steps as links and server-side actions: hand-offs, uploads, test calls, previews and "
+                        "payment links."},
+    "Knowledge": {"cls": "Knowledge", "attr": "knowledge", "strip": [],
+                  "doc": "Workspace knowledge: the workspace map, why something did not happen, AI notes and setup "
+                         "templates."},
+    "Flows": {"cls": "Flows", "attr": "flows", "strip": ["flow"],
+              "doc": "Whole setups and launches in one call, a dry run by default (/flows). A real run needs your own "
+                     "idempotency_key: send the same one again to carry on after an approval."},
     "Sales": {"cls": "Sales", "attr": "sales", "strip": ["Sales"], "experimental": SALES_NOTE,
-              "doc": "Sales plays, prospects, drafts and threads (/sales)."},
+              "doc": "Sales plays, prospects, drafts, threads and revenue items (/sales, /revenue)."},
 }
 
 
@@ -293,7 +306,7 @@ def build_resources(spec: Dict[str, Any]) -> List[Dict[str, Any]]:
     if errors:
         raise SystemExit("Cannot generate resource methods:\n  " + "\n  ".join(errors))
     # New resources in TAGS order, after the hand-written ones (as sdk-ts lists them).
-    order = [cfg["cls"] for cfg in TAGS.values()]
+    order = list(dict.fromkeys(cfg["cls"] for cfg in TAGS.values()))
     hand_cls = [r for r in out if not r.get("generated")]
     return hand_cls + sorted((r for r in out if r.get("generated")), key=lambda r: order.index(r["cls"]))
 
@@ -592,7 +605,9 @@ class Op:
                 self.body_type = "Dict[str, Any]"
             self.body_required = bool(rb.get("required")) and not self.multipart
         resp_types: List[str] = []
-        held = False
+        # Same rule as sdk-ts: the spec marks the operation (`x-hold`), or its 202 says so.
+        held = "x-hold" in op or "pending_approval" in \
+            (gen.resolve(op.get("responses", {}).get("202") or {}).get("description") or "")
         kept: List[Tuple[str, Optional[Dict[str, Any]], bool]] = []  # (code, schema, has content)
         for code in sorted(k for k in op.get("responses", {}) if str(k).startswith("2")):
             r = op["responses"][code]
@@ -618,10 +633,16 @@ class Op:
                 continue
             hint = base + "Response" + ("" if len(ok) == 1 else str(code))
             resp_types.append(gen.expr(schema, hint, set()))
-        self.response = TypeGen.union(resp_types) if resp_types else "Dict[str, Any]"
+        # An operation that only redirects answers with the link itself.
+        self.redirects = not kept and any(str(c).startswith("3") for c in op.get("responses", {}))
+        self.response = TypeGen.union(resp_types) if resp_types else "str" if self.redirects else "Dict[str, Any]"
         self.route = f"{method} {path}"
-        self.holdable = self.route in HOLDABLE or held
-        self.auto_key = self.route in AUTO_IDEMPOTENCY_NOTE
+        self.holdable = held
+        self.takes_key = any(p["in"] == "header" and p["name"].lower() == "idempotency-key" for p in params)
+        # A POST or PATCH is only safe to retry with a key. A PUT or DELETE is safe anyway, but one that can be held
+        # would ask for a second approval. A flow run is resumed with the caller's own key, so none is made up for it.
+        self.auto_key = self.takes_key and (op.get("tags") or [""])[0] != "Flows" and \
+            (method in ("post", "patch") or self.holdable)
 
     def list_item(self, gen: "TypeGen", key: str) -> str:
         """The item type of the `key` array in this list operation's response (for paginators)."""
@@ -890,6 +911,25 @@ def render_request(ops: Dict[str, Op]) -> str:
     return "\n".join(head + out_s + [impl] + mid + out_a + [impl_a])
 
 
+def render_routes(ops: Dict[str, Op]) -> str:
+    def names(keep: Any) -> str:
+        return "".join(f"    {op.route!r},\n" for op in ops.values() if keep(op))
+
+    return (
+        '"""Routes the client treats specially. Generated by scripts/generate.py from spec/openapi.json. '
+        'Do not edit by hand."""\n'
+        "from __future__ import annotations\n\n"
+        "from typing import FrozenSet, Tuple\n\n"
+        "#: Writes where the API dedupes by Idempotency-Key: a retry with the same key and body within 24 hours replays\n"
+        "#: the first answer. Other routes ignore the header.\n"
+        f"IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (\n{names(lambda o: o.takes_key)})\n\n"
+        "#: The ones that get an automatic Idempotency-Key (when auto_idempotency is on).\n"
+        f"AUTO_IDEMPOTENCY_ROUTES: FrozenSet[str] = frozenset((\n{names(lambda o: o.auto_key)}))\n\n"
+        "#: Routes that answer with a redirect to a signed link. The client returns the link and does not follow it.\n"
+        f"REDIRECT_ROUTES: FrozenSet[str] = frozenset((\n{names(lambda o: o.redirects)}))\n"
+    )
+
+
 def operation_manifest(resources: List[Dict[str, Any]], ops: Dict[str, Op]) -> Dict[str, Tuple[str, str, str, bool]]:
     out: Dict[str, Tuple[str, str, str, bool]] = {}
 
@@ -987,6 +1027,7 @@ def main() -> None:
     (OUT / "schemas.py").write_text(gen.render(), "utf-8")
     (OUT / "resources.py").write_text(resources, "utf-8")
     (OUT / "request.py").write_text(request, "utf-8")
+    (OUT / "routes.py").write_text(render_routes(ops), "utf-8")
     manifest = operation_manifest(all_resources, ops)
     (OUT / "__init__.py").write_text(
         '"""Generated code. Do not edit by hand: run `python scripts/generate.py`."""\n'

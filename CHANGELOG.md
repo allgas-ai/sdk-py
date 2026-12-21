@@ -13,6 +13,17 @@ The SDK moves to the allgas name. Hard cutover: no old names are kept.
 - Error codes are `agent_*`; `RENAMED_ERROR_CODES`, `neutral_error_code`, `legacy_error_code` and `legacy_code` are removed.
 - `finn_id` is `agent_id` (`deployments.stop_inbound` path, call and deployment bodies). `DEFAULT_FINN_VERSION` is removed; use `DEFAULT_API_VERSION`.
 
+Covers the whole live API: **332 operations**, up from 166. None were removed.
+
+- New areas: `agency`, `audit_log`, `flows`, `headless` (hand-offs, uploads, test calls, previews, payment links), `integrations`,
+  `invoices`, `knowledge`, `settings`.
+- More in existing areas: CRM cases, pipelines and record relations on `crm`; revenue items, signals and accounts on
+  `sales` (still experimental); `assistants.publish`, `agents.rename` and `calls.get_recording_url`, which answers a short-lived link to a call's recording.
+- Every `POST` and `PATCH` the API dedupes now gets an automatic `Idempotency-Key` and is retried, and so does a `PUT` or
+  `DELETE` that may be held for approval. The lists (`IDEMPOTENT_WRITE_ROUTES`, `AUTO_IDEMPOTENCY_ROUTES`) are generated
+  from the spec instead of kept by hand. `flows` never gets an automatic key: you resume a flow with your own.
+- Many more writes may answer `pending_approval`, and their return types say so.
+
 ## 0.7.1
 
 - Vendored OpenAPI spec (`servers`, error `doc_url`s, examples) uses `api.allgasnobrakes.ai` / `www.allgasnobrakes.ai` (hirefinn.ai expires 2027-01-03). No code change; the default base URL was already `https://api.allgasnobrakes.ai/v1`.

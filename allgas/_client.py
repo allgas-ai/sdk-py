@@ -17,13 +17,16 @@ from ._core import (
 )
 from ._generated.request import AsyncTypedRequest, TypedRequest
 from ._generated.resources import (
+    Agency,
     Agents,
     Approvals,
     Assistants,
+    AsyncAgency,
     AsyncAgents,
     AsyncApprovals,
     AsyncAssistants,
     AsyncAudiences,
+    AsyncAuditLog,
     AsyncCalls,
     AsyncCases,
     AsyncChat,
@@ -32,13 +35,20 @@ from ._generated.resources import (
     AsyncDeployments,
     AsyncDialer,
     AsyncDoNotCall,
+    AsyncFlows,
+    AsyncHeadless,
+    AsyncIntegrations,
+    AsyncInvoices,
+    AsyncKnowledge,
     AsyncOrganization,
     AsyncPhoneNumbers,
     AsyncSales,
+    AsyncSettings,
     AsyncVoices,
     AsyncWallet,
     AsyncWebhooks,
     Audiences,
+    AuditLog,
     Calls,
     Cases,
     Chat,
@@ -47,9 +57,15 @@ from ._generated.resources import (
     Deployments,
     Dialer,
     DoNotCall,
+    Flows,
+    Headless,
+    Integrations,
+    Invoices,
+    Knowledge,
     Organization,
     PhoneNumbers,
     Sales,
+    Settings,
     Voices,
     Wallet,
     Webhooks,
@@ -74,9 +90,8 @@ class Allgas(TypedRequest, SyncCore):
         max_retries: Retries after the first attempt, on network errors, 408, 429, 502, 503 and 504. POST/PATCH are
             retried only with an Idempotency-Key on IDEMPOTENT_WRITE_ROUTES. Default 2.
         timeout: Timeout per attempt in seconds. Default 60.
-        auto_idempotency: Send a generated Idempotency-Key on spending and outward writes (place a call, rent a
-            number, deploy, start or send a chat, create an agent, start a case) when the caller did not pass one,
-            so they can be retried safely. Default True.
+        auto_idempotency: Send a generated Idempotency-Key on the writes in AUTO_IDEMPOTENCY_ROUTES when the caller
+            did not pass one, so they can be retried safely. Default True.
         max_retry_after: Longest Retry-After (seconds) the SDK will wait out; a longer one raises instead. Default 60.
         max_retry_wait: Most seconds one request waits between its retries, Retry-After included; a retry that would
             go past it is not made and the last error is raised. Default 20.
@@ -122,15 +137,30 @@ class Allgas(TypedRequest, SyncCore):
         self.approvals = Approvals(self)
         self.agents = Agents(self)
         self.chat = Chat(self)
-        #: CRM: records, stages, forms, documents, follow-ups, views and imports (/crm).
+        #: CRM: records, cases, stages, forms, documents, follow-ups, views and imports (/crm).
         self.crm = Crm(self)
         self.dialer = Dialer(self)
         #: Webhook endpoints, their deliveries, and the event types.
         self.webhooks = Webhooks(self)
         #: The organization, its members, integrations and API keys.
         self.organization = Organization(self)
-        #: Experimental: the Sales API is switched off for every organization; calls answer an error until it is on
-        #: for yours.
+        #: The audit log: who did what, when, and with which credential.
+        self.audit_log = AuditLog(self)
+        #: Client invoices, what a record owes, and payments received.
+        self.invoices = Invoices(self)
+        #: For agencies: client workspaces, limits, usage, template pushes and sign-ups.
+        self.agency = Agency(self)
+        #: Workspace settings: people, teams, branches, layout, billing details, do-not-call and alerts.
+        self.settings = Settings(self)
+        #: Connected apps: catalog, connect links, status, settings and triggers.
+        self.integrations = Integrations(self)
+        #: Dashboard steps as links and server-side actions: hand-offs, uploads, test calls, previews, payment links.
+        self.headless = Headless(self)
+        #: The workspace map, why something did not happen, AI notes and setup templates.
+        self.knowledge = Knowledge(self)
+        #: Whole setups and launches in one call; a dry run by default.
+        self.flows = Flows(self)
+        #: Experimental: the Sales API is switched on per organization; calls answer an error until it is on for yours.
         self.sales = Sales(self)
 
     def __enter__(self) -> "Allgas":
@@ -184,15 +214,30 @@ class AsyncAllgas(AsyncTypedRequest, AsyncCore):
         self.approvals = AsyncApprovals(self)
         self.agents = AsyncAgents(self)
         self.chat = AsyncChat(self)
-        #: CRM: records, stages, forms, documents, follow-ups, views and imports (/crm).
+        #: CRM: records, cases, stages, forms, documents, follow-ups, views and imports (/crm).
         self.crm = AsyncCrm(self)
         self.dialer = AsyncDialer(self)
         #: Webhook endpoints, their deliveries, and the event types.
         self.webhooks = AsyncWebhooks(self)
         #: The organization, its members, integrations and API keys.
         self.organization = AsyncOrganization(self)
-        #: Experimental: the Sales API is switched off for every organization; calls answer an error until it is on
-        #: for yours.
+        #: The audit log: who did what, when, and with which credential.
+        self.audit_log = AsyncAuditLog(self)
+        #: Client invoices, what a record owes, and payments received.
+        self.invoices = AsyncInvoices(self)
+        #: For agencies: client workspaces, limits, usage, template pushes and sign-ups.
+        self.agency = AsyncAgency(self)
+        #: Workspace settings: people, teams, branches, layout, billing details, do-not-call and alerts.
+        self.settings = AsyncSettings(self)
+        #: Connected apps: catalog, connect links, status, settings and triggers.
+        self.integrations = AsyncIntegrations(self)
+        #: Dashboard steps as links and server-side actions: hand-offs, uploads, test calls, previews, payment links.
+        self.headless = AsyncHeadless(self)
+        #: The workspace map, why something did not happen, AI notes and setup templates.
+        self.knowledge = AsyncKnowledge(self)
+        #: Whole setups and launches in one call; a dry run by default.
+        self.flows = AsyncFlows(self)
+        #: Experimental: the Sales API is switched on per organization; calls answer an error until it is on for yours.
         self.sales = AsyncSales(self)
 
     async def __aenter__(self) -> "AsyncAllgas":

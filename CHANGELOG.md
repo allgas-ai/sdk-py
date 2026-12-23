@@ -1,5 +1,74 @@
 # Changelog
 
+## 2.0.0
+
+Matches the current API: **335 operations** (3 new: `assistants.update_share_link`, `crm.list_document_templates`,
+`webhooks.get_delivery`), 12 new `list_all...` paginators and new optional arguments on many list and write methods.
+No client method was removed or renamed, and no positional argument moved.
+
+### Breaks running code
+
+- `crm.get_stage_gate` now requires `to`. The API already refused a call without it. Change: pass `to="<stage>"`.
+- 26 type names are gone from `allgas.types`, so importing one fails. Change the import:
+  - `FlowAgentSetupResponse`, `FlowCampaignLaunchResponse`, `FlowContactImportResponse` and
+    `FlowWorkspaceSetupResponse`: use `FlowResult`.
+  - Their 16 parts (`...ResponseChecksItem`, `...ResponseStepsItem`, `...ResponseStepsItemApproval`,
+    `...ResponseStepsItemError`): use `FlowResultChecksItem`, `FlowResultStepsItem`, `FlowResultStepsItemApproval`,
+    `FlowResultStepsItemError`.
+  - `SendPaymentLinkResponse`: use `PaymentLink`. `SendPaymentLinkResponseDelivery`: use `PaymentLinkDelivery`.
+  - `GetSetupTemplateResponse` and `ListSetupTemplatesResponseDataItem`: use `SetupTemplate`.
+  - `StartCaseRequestSubject`: use `CaseSubject`. `StartCaseRequestParticipantsItem`: use `CaseParticipantInput`.
+
+### Breaks only type checking
+
+- Most answers that were `Dict[str, Any]` are now named `TypedDict`s, and some named ones changed name, including the
+  items of the chat paginators (`V1ChatConversation`, `V1ChatMessage`, `V1ChatContact`). Change: update your
+  annotations to the new names, or drop them and let the type be inferred.
+- Many request bodies that were `Dict[str, Any]` are now `TypedDict`s (`chat`, `settings`, `integrations` and more).
+  Change: write the dict in the call, or annotate your variable with the body type from `allgas.types`; fix the
+  keys mypy reports.
+- Fields inside bodies are narrower: for example `links` on CRM records is a map of strings, not a list, and several
+  reasons and states are fixed lists. Change: send the shape in the type.
+- `add_case_party` bodies require `role`. Change: add it.
+- Fixed lists instead of any string: `status` on `deployments.list`, `type` and `channel` on `chat.contacts.list`
+  (and their `list_all`). `limit` on `crm.get_record_timeline` is an `int`. Change: pass one of the listed values, or
+  an `int`.
+- `approvals.retrieve`, `wait_for_approval`, `approvals.wait` and `approvals.list_all` can answer two more kinds,
+  `outbound_hold` and `mcp_confirmation`, which have no `case_id` or `question` (`approvals.list` too). Change: check
+  `source` before reading a field. The new type `AnyApproval` names all four.
+- The `summary` of a held request is an object, not a string: read `summary["title"]`.
+- `knowledge.get_workspace_map` `omitted` is now a list of `{section, needs_scope}`, not of strings. Change: read
+  `["section"]`.
+- Some answer fields can now be `None` or missing, for example `calls.list` `call_uuid`, many `created_at` and
+  `updated_at`, the price fields of `phone_numbers.rent`, a case's participants and steps, an agent's
+  `draft`, a chat `conversation` and `message`, and `webhooks.create_endpoint` `secret`. Change: check before use.
+- Some answer fields can hold new values: webhook event names, do-not-call sources, contact timeline kinds, alert
+  `urgent_kinds`, a CRM case `stage_kind` (`lead`), an AI note `visibility` (`agent`) and the status `stopping` after
+  `deployments.stop` or `stop_inbound`. Change: keep a default branch.
+- An assistant's `max_call_duration_minutes` is a `float`, not an `int`.
+- Agency client limits: `monthly_minutes` and `monthly_spend_minor` are gone, in answers and in what you send. The API does not know these names.
+  Change: use `monthly_minutes_cap` and `monthly_spend_cap_credits` (the second is in credits).
+- `"import_csv"` is no longer an upload purpose and `"invited"` is no longer a client status. Change: remove them.
+- May now answer `PendingApproval`: `assistants.update`, `assistants.create_share_link`, `crm.update_case_party`,
+  `integrations.set_meta_pages`. Change: check `is_pending_approval(res)` first. `headless.create_handoff` and
+  `headless.send_payment_link` no longer do; you can drop that check.
+
+### Fixed
+
+- Request bodies and answers that named no field, or were plain dicts, now have their fields typed.
+
+### Behaviour change
+
+- `wait_for_approval` no longer returns a held message or call (`source: "outbound_hold"`) at `approved`: it waits
+  until it is sent or fails.
+- The API now requires an `Idempotency-Key` on `headless.create_handoff`, `headless.create_upload`,
+  `headless.complete_upload`, `headless.create_test_call` and `headless.send_payment_link`, as it already did on
+  `chat.conversations.start` and `send`. The SDK sends one by itself; with `auto_idempotency=False` you must pass your
+  own on each of them.
+- 40 more `POST` and `PATCH` writes (assistants, agents, contacts, audiences, approvals, webhook endpoints and more)
+  now get an automatic `Idempotency-Key` and are retried after a network error, 408, 429, 502, 503 or 504. So does
+  `integrations.set_meta_pages`. Pass `idempotency_key=False`, or `max_retries=0`, to keep a call from being retried.
+
 ## 1.0.0
 
 The SDK moves to the allgas name. Hard cutover: no old names are kept.

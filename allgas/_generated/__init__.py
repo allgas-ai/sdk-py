@@ -1,7 +1,7 @@
 """Generated code. Do not edit by hand: run `python scripts/generate.py`."""
 SPEC_TITLE = 'Allgas API'
 SPEC_VERSION = 'v1'
-OPERATION_COUNT = 332
+OPERATION_COUNT = 335
 
 #: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.
 OPERATIONS = {
@@ -108,6 +108,7 @@ OPERATIONS = {
     'duplicateAssistant': ('post', '/assistants/{assistant_id}/duplicate', 'assistants.duplicate', False),
     'getAssistantShareLink': ('get', '/assistants/{assistant_id}/share_link', 'assistants.get_share_link', False),
     'createAssistantShareLink': ('post', '/assistants/{assistant_id}/share_link', 'assistants.create_share_link', False),
+    'updateAssistantShareLink': ('patch', '/assistants/{assistant_id}/share_link', 'assistants.update_share_link', False),
     'getAssistantStats': ('get', '/assistants/{assistant_id}/stats', 'assistants.get_stats', False),
     'getAssistantOutcomes': ('get', '/assistants/{assistant_id}/outcomes', 'assistants.get_outcomes', False),
     'publishAssistant': ('post', '/assistants/{assistant_id}/publish', 'assistants.publish', False),
@@ -149,6 +150,7 @@ OPERATIONS = {
     'listCrmFollowUps': ('get', '/crm/follow_ups', 'crm.list_follow_ups', False),
     'getCrmFollowUpStats': ('get', '/crm/follow_ups/stats', 'crm.get_follow_up_stats', False),
     'getCrmMyWork': ('get', '/crm/my_work', 'crm.get_my_work', False),
+    'listCrmDocumentTemplates': ('get', '/crm/document_templates', 'crm.list_document_templates', False),
     'listCrmViews': ('get', '/crm/views', 'crm.list_views', False),
     'saveCrmView': ('post', '/crm/views', 'crm.save_view', False),
     'getCrmSummary': ('get', '/crm/summary', 'crm.get_summary', False),
@@ -337,4 +339,5 @@ OPERATIONS = {
     'getRevenueUsage': ('get', '/revenue/usage', 'sales.get_revenue_usage', True),
     'listRevenueItems': ('get', '/revenue/items', 'sales.list_revenue_items', True),
     'decideRevenueItem': ('post', '/revenue/items/{approvalId}/decide', 'sales.decide_revenue_item', True),
+    'getWebhookDelivery': ('get', '/webhook_endpoints/{id}/deliveries/{delivery_id}', 'webhooks.get_delivery', False),
 }

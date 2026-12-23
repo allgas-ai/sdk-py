@@ -36,7 +36,7 @@ from ._errors import (
 )
 from ._generated.routes import AUTO_IDEMPOTENCY_ROUTES, IDEMPOTENT_WRITE_ROUTES
 from ._pagination import AsyncPaginator, SyncPaginator
-from ._types import ApprovalHold, AllgasResponse
+from ._types import AnyApproval, ApprovalHold, AllgasResponse
 from ._version import __version__
 from ._webhooks import (
     DEFAULT_WEBHOOK_TOLERANCE,
@@ -58,6 +58,7 @@ __all__ = [
     "DEFAULT_MAX_RETRY_WAIT",
     "DEFAULT_API_VERSION",
     "WEBHOOK_HEADERS",
+    "AnyApproval",
     "ApprovalHold",
     "AsyncAllgas",
     "AsyncPaginator",

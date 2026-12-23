@@ -205,9 +205,19 @@ class TestIdempotency:
         for c in calls:
             assert UUID4.match(c.headers["idempotency-key"])
         sdk.settings.set_timezone({"timezone": "UTC"})
-        sdk.assistants.create({})
+        sdk.crm.search_records({"q": "a"})
         assert "idempotency-key" not in calls[3].headers
         assert "idempotency-key" not in calls[4].headers
+
+    def test_sends_a_key_by_itself_where_the_api_requires_one(self):
+        sdk, calls, _ = client([json_(200, {})])
+        sdk.headless.create_upload({})
+        sdk.headless.complete_upload("u1")
+        sdk.headless.create_test_call({})
+        sdk.headless.send_payment_link({})
+        assert [c.url.path.replace("/api/v1", "") for c in calls] == [
+            "/uploads", "/uploads/u1/complete", "/test_calls", "/billing/payment_links"]
+        assert all(UUID4.match(c.headers.get("idempotency-key", "")) for c in calls)
 
     def test_never_makes_up_a_key_for_a_flow(self):
         # The caller needs the same key to carry on after an approval.
@@ -284,13 +294,13 @@ class TestRetries:
     def test_does_not_retry_a_post_without_an_idempotency_key(self):
         sdk, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
         with pytest.raises(AllgasError):
-            sdk.assistants.create({})
+            sdk.crm.search_records({"q": "a"})
         assert len(calls) == 1
 
     def test_does_not_retry_a_post_without_a_key_on_network_errors_either(self):
         sdk, calls, _ = client([httpx.RemoteProtocolError("socket hang up"), json_(201, {})])
         with pytest.raises(AllgasConnectionError):
-            sdk.contacts.create({"phone": "1"})
+            sdk.crm.search_records({"q": "a"})
         assert len(calls) == 1
 
     def test_retries_a_post_with_an_explicit_key_on_a_route_that_dedupes_by_it(self):
@@ -306,7 +316,7 @@ class TestRetries:
         assert len(calls) == 2
         assert calls[1].headers["idempotency-key"] == "w1"
         assert honours_idempotency_key("post", "/webhook_endpoints")
-        assert not honours_idempotency_key("patch", "/webhook_endpoints/e1")
+        assert honours_idempotency_key("patch", "/webhook_endpoints/e1")
         assert honours_idempotency_key("post", "/webhook_endpoints/e1/rotate_secret")
 
     def test_gives_webhook_endpoint_create_an_automatic_key_reused_on_retry(self):
@@ -336,11 +346,11 @@ class TestRetries:
     def test_does_not_retry_a_keyed_post_on_a_route_that_ignores_the_key(self):
         sdk, calls, _ = client([json_(503, {"error": "unavailable"}), json_(201, {})])
         with pytest.raises(AllgasError):
-            sdk.assistants.create({}, idempotency_key="k1")
+            sdk.crm.search_records({"q": "a"}, idempotency_key="k1")
         assert len(calls) == 1
         sdk2, calls2, _ = client([httpx.RemoteProtocolError("socket hang up"), json_(201, {})])
         with pytest.raises(AllgasConnectionError):
-            sdk2.assistants.create({}, idempotency_key="k2")
+            sdk2.crm.count_records(idempotency_key="k2")
         assert len(calls2) == 1
 
     def test_retries_a_keyed_raw_post_to_a_dedupe_route_given_as_a_filled_in_path(self):
@@ -360,9 +370,10 @@ class TestRetries:
         assert honours_idempotency_key("POST", "/chat/conversations/c1/messages")
         assert honours_idempotency_key("post", "/agents/{id}/cases")
         assert honours_idempotency_key("patch", "/crm/records/r1")
-        assert not honours_idempotency_key("post", "/assistants")
-        assert not honours_idempotency_key("post", "/contacts")
-        assert not honours_idempotency_key("post", "/approvals/a1/decide")
+        assert honours_idempotency_key("post", "/assistants")
+        assert honours_idempotency_key("post", "/approvals/a1/decide")
+        assert not honours_idempotency_key("post", "/crm/records/search")
+        assert not honours_idempotency_key("post", "/agents/a1/validate")
         assert not honours_idempotency_key("post", "/calls/extra")
 
     def test_retries_409_idempotency_in_progress_but_not_other_409s(self):
@@ -641,6 +652,26 @@ class TestPendingApproval:
         out = sdk.wait_for_approval("a1", sleep=lambda s: None)
         assert out["status"] == "decided"
 
+    def test_wait_for_approval_goes_on_past_approved_for_a_held_message_or_call(self):
+        step = lambda status: json_(200, {"id": "o1", "source": "outbound_hold", "status": status})
+        sdk, calls, _ = client([step("pending"), step("approved"), step("succeeded")])
+        assert sdk.wait_for_approval("o1", sleep=lambda s: None)["status"] == "succeeded"
+        assert len(calls) == 3
+
+        asdk, acalls, _ = async_client([step("approved"), step("failed")])
+
+        async def no_wait(seconds):
+            return None
+
+        assert asyncio.run(asdk.wait_for_approval("o1", sleep=no_wait))["status"] == "failed"
+        assert len(acalls) == 2
+
+    def test_wait_for_approval_returns_an_approved_ai_client_request(self):
+        step = lambda status: json_(200, {"id": "m1", "source": "mcp_confirmation", "status": status})
+        sdk, calls, _ = client([step("pending"), step("approved"), step("succeeded")])
+        assert sdk.wait_for_approval("m1", sleep=lambda s: None)["status"] == "approved"
+        assert len(calls) == 2
+
     def test_wait_for_approval_also_unwraps_a_data_body(self):
         sdk, _, _ = client([json_(200, {"data": {"id": "a1", "status": "open"}}),
                              json_(200, {"data": {"id": "a1", "status": "decided"}})])
@@ -711,7 +742,7 @@ class TestRetryBudget:
         assert honours_idempotency_key("POST", "/chat/agents/a1/test_turn")
         assert honours_idempotency_key("POST", "/dialer/follow-ups/c1/done")
         assert honours_idempotency_key("POST", "/webhook_endpoints/w1/rotate_secret")
-        assert not honours_idempotency_key("POST", "/agents/a1/archive")
+        assert not honours_idempotency_key("POST", "/agents/a1/validate")
         assert DEFAULT_MAX_RETRY_WAIT == 20.0
 
 

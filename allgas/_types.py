@@ -1,43 +1,20 @@
-"""Hand-written types the spec does not describe."""
+"""Hand-written types: response wrapper and approval names."""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Generic, Mapping, Optional, TypeVar
+from typing import Generic, Mapping, Optional, TypeVar, Union
 
-from ._compat import Literal, TypedDict
+from ._generated.schemas import ApiHold, Approval, McpConfirmationApproval, OutboundHoldApproval
 
 T = TypeVar("T")
 
-HoldStatus = Literal["pending", "running", "succeeded", "failed", "declined", "expired"]
+#: A held API request (`source: 'api_hold'`), as GET /approvals/{id} returns it to the caller that made it.
+ApprovalHold = ApiHold
 
-
-class ApprovalHoldResult(TypedDict):
-    status: int
-    body: Any
-
-
-# A held API request as GET /approvals/{id} returns it to the caller that made it. Functional syntax because of
-# the `class` key.
-ApprovalHold = TypedDict(
-    "ApprovalHold",
-    {
-        "id": str,
-        "object": Literal["approval"],
-        "source": Literal["api_hold"],
-        "status": HoldStatus,
-        "action": str,
-        "class": str,
-        "summary": Any,
-        "approve_url": Optional[str],
-        "expires_at": Optional[str],
-        "created_at": Optional[str],
-        "decided_at": Optional[str],
-        "finished_at": Optional[str],
-        "outcome_unknown": bool,
-        "result": Optional[ApprovalHoldResult],
-    },
-    total=False,
-)
+#: Anything GET /approvals and GET /approvals/{id} can answer. Check `source` before reading other fields:
+#: 'api_hold' (ApprovalHold), 'outbound_hold' (a message or call held for a person), 'mcp_confirmation' (an AI
+#: client's request waiting for the person it acts for). An Operator approval has no `source`.
+AnyApproval = Union[Approval, ApiHold, OutboundHoldApproval, McpConfirmationApproval]
 
 
 @dataclass

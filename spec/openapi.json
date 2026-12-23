@@ -21526,7 +21526,7 @@
         ],
         "operationId": "updateWebhookEndpoint",
         "summary": "Update, enable or disable a webhook endpoint",
-        "description": "**Scope:** `admin:webhooks`. **Needs** webhook endpoints by API turned on for your organization (ask allgas support).\n\nChange the URL or the events, or switch the endpoint off (`enabled: false`) and on again (`enabled: true`, which also clears `failure_count`). The secret does not change.\n\n**Rate limit:** 60 writes per minute per API key.\n\n**A member's own token** (OAuth or MCP key) needs `admin:webhooks` and the Admin or Owner role, and is held for a person to approve (202). The check runs before the request is filed and again when it runs: an endpoint whose address or events changed in between answers `409 changed_since_request`. An org key is not held.",
+        "description": "**Scope:** `admin:webhooks`. **Needs** webhook endpoints by API turned on for your organization (ask allgas support).\n\nChange the URL or the events, or switch the endpoint off (`enabled: false`) and on again (`enabled: true`, which also clears `failure_count`). The secret does not change.\n\n**Rate limit:** 60 writes per minute per API key.\n\n**A member's own token** (OAuth or MCP key) needs `admin:webhooks` and the Admin or Owner role, and is held for a person to approve (202). A new address is held even where the workspace asks for no approvals. The check runs before the request is filed and again when it runs: an endpoint whose address or events changed in between answers `409 changed_since_request`. An org key is not held.",
         "x-accepted-body": [
           "id",
           "object",
@@ -33994,7 +33994,7 @@
                               "type": "string",
                               "examples": [
                                 "changed_since_request",
-                                "list_changed"
+                                "changed"
                               ]
                             }
                           }
@@ -34232,7 +34232,7 @@
                               "examples": [
                                 "changed_since_request",
                                 "field_referenced",
-                                "list_changed"
+                                "changed"
                               ]
                             }
                           }
@@ -34520,7 +34520,7 @@
                               "type": "string",
                               "examples": [
                                 "changed_since_request",
-                                "list_changed",
+                                "changed",
                                 "default_pipeline_fixed"
                               ]
                             }
@@ -34819,7 +34819,7 @@
                               "examples": [
                                 "changed_since_request",
                                 "stage_in_use",
-                                "list_changed"
+                                "changed"
                               ]
                             }
                           }
@@ -35068,7 +35068,7 @@
                                 "stage_in_use",
                                 "stage_in_gate",
                                 "stage_referenced",
-                                "list_changed"
+                                "changed"
                               ]
                             }
                           }

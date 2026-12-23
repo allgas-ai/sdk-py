@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.1.0
+
+Matches the current API: **377 operations**, up from 335. No method, exported name or argument is removed, renamed,
+moved or made required.
+
+### New
+
+- API keys: `organization.create_api_key` (always waits for a person; the key is shown once to whoever approves it,
+  never to your code) and `organization.revoke_api_key`. `organization.get_my_permissions`.
+- CRM setup: `crm.create_field`, `update_field`, `delete_field`, `create_stage`, `update_stage`, `delete_stage`.
+- CRM records: `crm.delete_record`, `merge_records`, `bulk_update_records`.
+- Chat: `chat.assign_conversation`, `take_over_conversation`, `hand_back_conversation`, `close_conversation`,
+  `reopen_conversation`, `send_attachment`, `list_notes`, `list_all_notes`, `add_note`, `set_conversation_labels`,
+  `list_labels`, `list_templates`.
+- Campaigns: `deployments.pause`, `resume`, `update_schedule`.
+- Agent versions: `assistants.list_versions`, `get_version`, `diff_version`, `rollback_version`, `unpublish`,
+  `rename_knowledge_document`, `remove_knowledge_document`.
+- Invoices: `invoices.create`, `update`, `issue`, `send`, `void`. Invoice lines also carry their kind, catalog item and
+  tax settings.
+- `audiences.update`, `audiences.unarchive`, `headless.list_previews`, `list_all_previews`,
+  `integrations.decide_trigger_batch`.
+- `phone_numbers.search_available` takes `type`, `region` and `contains`.
+
+### Check your code
+
+- `webhooks.create_endpoint`, `update_endpoint`, `delete_endpoint` and `rotate_endpoint_secret` can now answer a
+  `PendingApproval`. Check `is_pending_approval(res)` before reading a field.
+- The signing `secret` of a new or rotated webhook endpoint is now an optional key. An API key gets it as before. A
+  member's token gets `secret_note` instead, and an approved request never returns it.
+- More approval `action` values.
+- API keys in lists now carry `mode` (`live` or `test`).
+
 ## 2.0.0
 
 Matches the current API: **335 operations** (3 new: `assistants.update_share_link`, `crm.list_document_templates`,

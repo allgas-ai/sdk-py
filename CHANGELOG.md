@@ -29,13 +29,15 @@ No client method was removed or renamed, and no positional argument moved.
   keys mypy reports.
 - Fields inside bodies are narrower: for example `links` on CRM records is a map of strings, not a list, and several
   reasons and states are fixed lists. Change: send the shape in the type.
-- `add_case_party` bodies require `role`. Change: add it.
+- `add_case_party` bodies require `role`. Inside bodies, `agents.test` `subject` needs `type` and `ref`,
+  `crm.query_records` `sort` needs `key`, and `flows.agent_setup` `agent` needs `name` and `voice`. Change: add them.
 - Fixed lists instead of any string: `status` on `deployments.list`, `type` and `channel` on `chat.contacts.list`
   (and their `list_all`). `limit` on `crm.get_record_timeline` is an `int`. Change: pass one of the listed values, or
   an `int`.
 - `approvals.retrieve`, `wait_for_approval`, `approvals.wait` and `approvals.list_all` can answer two more kinds,
   `outbound_hold` and `mcp_confirmation`, which have no `case_id` or `question` (`approvals.list` too). Change: check
-  `source` before reading a field. The new type `AnyApproval` names all four.
+  `approval.get("source")` before reading a field. The new type `AnyApproval` names all four; type checkers do not
+  narrow it by `source`, so use `cast(ApprovalHold, approval)` after the check.
 - The `summary` of a held request is an object, not a string: read `summary["title"]`.
 - `knowledge.get_workspace_map` `omitted` is now a list of `{section, needs_scope}`, not of strings. Change: read
   `["section"]`.
@@ -66,8 +68,9 @@ No client method was removed or renamed, and no positional argument moved.
   `chat.conversations.start` and `send`. The SDK sends one by itself; with `auto_idempotency=False` you must pass your
   own on each of them.
 - 40 more `POST` and `PATCH` writes (assistants, agents, contacts, audiences, approvals, webhook endpoints and more)
-  now get an automatic `Idempotency-Key` and are retried after a network error, 408, 429, 502, 503 or 504. So does
-  `integrations.set_meta_pages`. Pass `idempotency_key=False`, or `max_retries=0`, to keep a call from being retried.
+  now get an automatic `Idempotency-Key` and are retried after a network error, 408, 429, 502, 503 or 504. Pass
+  `idempotency_key=False`, or `max_retries=0`, to keep a call from being retried. `integrations.set_meta_pages` (a PUT,
+  already retried) now gets a key too.
 
 ## 1.0.0
 

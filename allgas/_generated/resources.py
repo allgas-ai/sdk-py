@@ -2841,7 +2841,7 @@ class Agency(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_limits(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[Dict[str, Any]]:
+    def list_all_limits(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.AgencyClientLimitsListDataItem]:
         """Every item of listAgencyLimits, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(
@@ -3984,7 +3984,7 @@ class Headless(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[Dict[str, Any]]:
+    def list_all_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.ListHandoffsResponseDataItem]:
         """Every item of listHandoffs, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(
@@ -4153,7 +4153,7 @@ class Knowledge(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, body: Optional[Literal['true', 'false']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[Dict[str, Any]]:
+    def list_all_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, body: Optional[Literal['true', 'false']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.ListAiNotesResponseDataItem]:
         """Every item of listAiNotes, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(
@@ -7403,7 +7403,7 @@ class AsyncAgency(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_limits(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[Dict[str, Any]]:
+    def list_all_limits(self, *, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.AgencyClientLimitsListDataItem]:
         """Every item of listAgencyLimits, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(
@@ -8546,7 +8546,7 @@ class AsyncHeadless(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[Dict[str, Any]]:
+    def list_all_handoffs(self, *, kind: Optional[Literal['connect', 'checkout', 'whatsapp_signup', 'meta_lead_ads', 'plan_change']] = None, status: Optional[Literal['pending', 'uploaded', 'completed', 'failed', 'expired', 'cancelled']] = None, limit: Optional[int] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.ListHandoffsResponseDataItem]:
         """Every item of listHandoffs, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(
@@ -8715,7 +8715,7 @@ class AsyncKnowledge(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def list_all_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, body: Optional[Literal['true', 'false']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[Dict[str, Any]]:
+    def list_all_ai_notes(self, *, topic: Optional[str] = None, search: Optional[str] = None, limit: Optional[int] = None, cursor: Optional[str] = None, body: Optional[Literal['true', 'false']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.ListAiNotesResponseDataItem]:
         """Every item of listAiNotes, fetching pages as you iterate (cursor pagination).
         """
         return self._pager(

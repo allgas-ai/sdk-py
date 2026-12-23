@@ -270,6 +270,17 @@ ends as `succeeded`, `failed`, `declined` or `expired`, and `result` holds the r
 request), `outbound_hold` (a held message or call), `mcp_confirmation` (an AI client's request), and no `source` for
 an Operator approval. `approved` is not the end for a held message or call (`wait_for_approval` waits until it is sent
 or fails), nor for an AI client's request (`wait_for_approval` returns it: nothing runs until that client asks again).
+Type checkers do not narrow by `source`, so name the type after the check:
+
+```python
+from typing import cast
+from allgas.types import ApprovalHold
+
+approval = client.approvals.retrieve("appr_1")
+if approval.get("source") == "api_hold":
+    hold = cast(ApprovalHold, approval)
+    print(hold["action"], hold["status"])
+```
 
 ## Pagination
 

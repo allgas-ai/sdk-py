@@ -658,7 +658,9 @@ class Op:
                 items = gen.resolve(prop).get("items", {})
                 if "$ref" in items and items["$ref"].startswith("#/components/schemas/"):
                     return items["$ref"].split("/")[-1]
-        return "Dict[str, Any]"
+        # Items written out in the response itself: expr() has made a class for them, named after the response.
+        inline = f"{self.response}{pascal(key)}Item"
+        return inline if any(name == inline for name, _ in gen.classes) else "Dict[str, Any]"
 
     @property
     def result(self) -> str:

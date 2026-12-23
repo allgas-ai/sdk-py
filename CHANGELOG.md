@@ -9,6 +9,8 @@ moved or made required.
 
 - API keys: `organization.create_api_key` (always waits for a person; the key is shown once to whoever approves it,
   never to your code) and `organization.revoke_api_key`. `organization.get_my_permissions`.
+  With an organization API key: `create_api_key` and `chat.take_over_conversation` answer 403, because they need a
+  person's own access, and a key can revoke only itself.
 - CRM setup: `crm.create_field`, `update_field`, `delete_field`, `create_stage`, `update_stage`, `delete_stage`.
 - CRM records: `crm.delete_record`, `merge_records`, `bulk_update_records`.
 - Chat: `chat.assign_conversation`, `take_over_conversation`, `hand_back_conversation`, `close_conversation`,

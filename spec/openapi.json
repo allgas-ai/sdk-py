@@ -93686,14 +93686,7 @@
             "items": {
               "type": "string"
             },
-            "description": "The numbers you sent that were not queued, because a variable of theirs says no to calls (such as `call_consent`: `no`) or holds a consent value that isn't a clear yes. That is saved on the contact. A no is then refused on every later call to them, in any country; a value that isn't a clear yes, on calls to US and Canadian numbers."
-          },
-          "said_no_not_saved": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            },
-            "description": "Present only when needed: numbers from `said_no_to_calls` whose no could not be saved on a contact, because a contact with another number holds the same last ten digits. Add them to your do-not-call list."
+            "description": "The numbers you sent that were not queued, because a variable of theirs says no to calls (such as `call_consent`: `no`) or holds a consent value that isn't a clear yes. That is saved on the contact, or on the do-not-call list when another contact holds the same last ten digits. A no is then refused on every later call to them, in any country; a value that isn't a clear yes, on calls to US and Canadian numbers."
           }
         }
       },

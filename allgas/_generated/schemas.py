@@ -3355,7 +3355,7 @@ class AddCampaignContactsRequest(_AddCampaignContactsRequestRequired, total=Fals
     idempotency_key: str
 
 
-class _CampaignContactsQueuedRequired(TypedDict):
+class CampaignContactsQueued(TypedDict):
     deployment_id: str
     received: int
     queued: int
@@ -3363,10 +3363,6 @@ class _CampaignContactsQueuedRequired(TypedDict):
     paused: bool
     do_not_call: Optional[List[str]]
     said_no_to_calls: List[str]
-
-
-class CampaignContactsQueued(_CampaignContactsQueuedRequired, total=False):
-    said_no_not_saved: List[str]
 
 
 class RecordTimelineCounts(TypedDict, total=False):

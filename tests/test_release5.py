@@ -1,4 +1,4 @@
-"""2.1.0: the new operations, one answer in the API's own shape per area."""
+"""2.0.0: the new operations, one answer in the API's own shape per area."""
 from __future__ import annotations
 
 import json
@@ -32,7 +32,7 @@ def held(action):
 
 def test_one_version_everywhere():
     pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert re.search(r'^version = "(.+)"$', pyproject, re.M).group(1) == __version__ == "2.1.0"
+    assert re.search(r'^version = "(.+)"$', pyproject, re.M).group(1) == __version__ == "2.0.0"
 
 
 def _keyed_writes():

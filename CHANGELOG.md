@@ -1,44 +1,9 @@
 # Changelog
 
-## 2.1.0
-
-Matches the current API: **377 operations**, up from 335. No method, exported name or argument is removed, renamed,
-moved or made required.
-
-### New
-
-- API keys: `organization.create_api_key` (always waits for a person; the key is shown once to whoever approves it,
-  never to your code) and `organization.revoke_api_key`. `organization.get_my_permissions`.
-  With an organization API key: `create_api_key` and `chat.take_over_conversation` answer 403, because they need a
-  person's own access, and a key can revoke only itself.
-- CRM setup: `crm.create_field`, `update_field`, `delete_field`, `create_stage`, `update_stage`, `delete_stage`.
-- CRM records: `crm.delete_record`, `merge_records`, `bulk_update_records`.
-- Chat: `chat.assign_conversation`, `take_over_conversation`, `hand_back_conversation`, `close_conversation`,
-  `reopen_conversation`, `send_attachment`, `list_notes`, `list_all_notes`, `add_note`, `set_conversation_labels`,
-  `list_labels`, `list_templates`.
-- Campaigns: `deployments.pause`, `resume`, `update_schedule`.
-- Agent versions: `assistants.list_versions`, `get_version`, `diff_version`, `rollback_version`, `unpublish`,
-  `rename_knowledge_document`, `remove_knowledge_document`.
-- Invoices: `invoices.create`, `update`, `issue`, `send`, `void`. Invoice lines also carry their kind, catalog item and
-  tax settings.
-- `audiences.update`, `audiences.unarchive`, `headless.list_previews`, `list_all_previews`,
-  `integrations.decide_trigger_batch`.
-- `phone_numbers.search_available` takes `type`, `region` and `contains`.
-
-### Check your code
-
-- `webhooks.create_endpoint`, `update_endpoint`, `delete_endpoint` and `rotate_endpoint_secret` can now answer a
-  `PendingApproval`. Check `is_pending_approval(res)` before reading a field.
-- The signing `secret` of a new or rotated webhook endpoint is now an optional key. An API key gets it as before. A
-  member's token gets `secret_note` instead, and an approved request never returns it.
-- More approval `action` values.
-- API keys in lists now carry `mode` (`live` or `test`).
-
 ## 2.0.0
 
-Matches the current API: **335 operations** (3 new: `assistants.update_share_link`, `crm.list_document_templates`,
-`webhooks.get_delivery`), 12 new `list_all...` paginators and new optional arguments on many list and write methods.
-No client method was removed or renamed, and no positional argument moved.
+Matches the current API: **377 operations**, up from 332. No client method was removed or renamed, and no positional
+argument moved.
 
 ### Breaks running code
 
@@ -89,6 +54,15 @@ No client method was removed or renamed, and no positional argument moved.
   `integrations.set_meta_pages`. Change: check `is_pending_approval(res)` first. `headless.create_handoff` and
   `headless.send_payment_link` no longer do; you can drop that check.
 
+### Check your code
+
+- `webhooks.create_endpoint`, `update_endpoint`, `delete_endpoint` and `rotate_endpoint_secret` can now answer a
+  `PendingApproval`. Check `is_pending_approval(res)` before reading a field.
+- The signing `secret` of a new or rotated webhook endpoint is now an optional key. An API key gets it as before. A
+  member's token gets `secret_note` instead, and an approved request never returns it.
+- More approval `action` values.
+- API keys in lists now carry `mode` (`live` or `test`).
+
 ### Fixed
 
 - Request bodies and answers that named no field, or were plain dicts, now have their fields typed.
@@ -105,6 +79,28 @@ No client method was removed or renamed, and no positional argument moved.
   now get an automatic `Idempotency-Key` and are retried after a network error, 408, 429, 502, 503 or 504. Pass
   `idempotency_key=False`, or `max_retries=0`, to keep a call from being retried. `integrations.set_meta_pages` (a PUT,
   already retried) now gets a key too.
+
+### Added
+
+- API keys: `organization.create_api_key` (always waits for a person; the key is shown once to whoever approves it,
+  never to your code) and `organization.revoke_api_key`. `organization.get_my_permissions`.
+  With an organization API key: `create_api_key` and `chat.take_over_conversation` answer 403, because they need a
+  person's own access, and a key can revoke only itself.
+- CRM setup: `crm.create_field`, `update_field`, `delete_field`, `create_stage`, `update_stage`, `delete_stage`.
+- CRM records: `crm.delete_record`, `merge_records`, `bulk_update_records`.
+- Chat: `chat.assign_conversation`, `take_over_conversation`, `hand_back_conversation`, `close_conversation`,
+  `reopen_conversation`, `send_attachment`, `list_notes`, `list_all_notes`, `add_note`, `set_conversation_labels`,
+  `list_labels`, `list_templates`.
+- Campaigns: `deployments.pause`, `resume`, `update_schedule`.
+- Agent versions: `assistants.list_versions`, `get_version`, `diff_version`, `rollback_version`, `unpublish`,
+  `rename_knowledge_document`, `remove_knowledge_document`.
+- Invoices: `invoices.create`, `update`, `issue`, `send`, `void`. Invoice lines also carry their kind, catalog item and
+  tax settings.
+- `audiences.update`, `audiences.unarchive`, `headless.list_previews`, `list_all_previews`,
+  `integrations.decide_trigger_batch`.
+- `phone_numbers.search_available` takes `type`, `region` and `contains`.
+- `assistants.update_share_link`, `crm.list_document_templates`, `webhooks.get_delivery`, 12 `list_all...` paginators and
+  new optional arguments on many list and write methods.
 
 ## 1.0.0
 

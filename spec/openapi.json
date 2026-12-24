@@ -387,7 +387,7 @@
             }
           },
           "409": {
-            "description": "Conflict. `outside_calling_hours`: the person's local time is outside your workspace's calling hours (Settings > Calling hours); `fields` carries a `next_open_at` context entry with the ISO time they can be reached from (`null` when no open time is near). Nothing was dialled; retry at that time. `do_not_call`: the number is on your do-not-call list. `idempotency_in_progress`: a request with the same `Idempotency-Key` is still running; retry after `Retry-After` seconds to get its result. `agent_not_live`: the agent is a draft, paused or archived. Publish it (`POST /assistants/{assistant_id}/publish`) or resume it in the dashboard. Nothing was dialled. `changed_since_request`: a request held for approval was approved, but what it covers changed since; nothing was done, send it again. `no_caller_id`: the workspace has no live phone number to call from. `contact_call_in_progress`: another of your agents or campaigns is calling this person; retry in a few minutes. `voice_consent_required`: AI-voice calls to US and Canadian numbers need prior consent. `voice_consent_refused`: this person said no to AI calls, or the consent recorded for them isn't a clear yes, on their contact or in an uploaded list. Refused even with `prior_consent: true`. If they have agreed since, a teammate signed in to the dashboard sets call consent to yes on their contact page; an API key can't. `national_dnc`: the number is on the national do-not-call registry. `platform_do_not_call`: the number asked not to be called by anyone on this platform. `unsubscribed`: the person unsubscribed or is marked Do not contact. `policy_not_enforced`: this kind of agent calls only while contact rules are enforced. `approval_required`: the call needs a person's approval first. `approval_not_valid`: the approval does not cover this call or was already used.",
+            "description": "Conflict. `outside_calling_hours`: the person's local time is outside your workspace's calling hours (Settings > Calling hours); `fields` carries a `next_open_at` context entry with the ISO time they can be reached from (`null` when no open time is near). Nothing was dialled; retry at that time. `do_not_call`: the number is on your do-not-call list. `idempotency_in_progress`: a request with the same `Idempotency-Key` is still running; retry after `Retry-After` seconds to get its result. `agent_not_live`: the agent is a draft, paused or archived. Publish it (`POST /assistants/{assistant_id}/publish`) or resume it in the dashboard. Nothing was dialled. `changed_since_request`: a request held for approval was approved, but what it covers changed since; nothing was done, send it again. `no_caller_id`: the workspace has no live phone number to call from. `contact_call_in_progress`: another of your agents or campaigns is calling this person; retry in a few minutes. `voice_consent_required`: AI-voice calls to US and Canadian numbers need prior consent. `voice_consent_refused`: this person said no to AI calls, on their contact or in an uploaded list. A recorded no refuses the call to a number in any country. For a US or Canadian number, a recorded consent value that isn't a clear yes is refused the same way. Refused even with `prior_consent: true`. If they have agreed since, a teammate signed in to the dashboard sets call consent to yes on their contact page; an API key can't. `national_dnc`: the number is on the national do-not-call registry. `platform_do_not_call`: the number asked not to be called by anyone on this platform. `unsubscribed`: the person unsubscribed or is marked Do not contact. `policy_not_enforced`: this kind of agent calls only while contact rules are enforced. `approval_required`: the call needs a person's approval first. `approval_not_valid`: the approval does not cover this call or was already used.",
             "headers": {
               "Retry-After": {
                 "$ref": "#/components/headers/RetryAfter"
@@ -68773,7 +68773,7 @@
                     "description": "Optional: an E.164 number the organization owns to call from."
                   },
                   "prior_consent": {
-                    "description": "You hold the person's prior consent for this call. It does not override a contact whose recorded call consent is no: if the person has agreed since, change the contact's consent first."
+                    "description": "You hold the person's prior consent for this call. It counts only for US and Canadian numbers, where a recorded yes is needed. It never overrides a recorded no, in any country: if the person has agreed since, change the contact's consent first."
                   }
                 },
                 "additionalProperties": true
@@ -80959,7 +80959,7 @@
             }
           },
           "prior_consent": {
-            "description": "You hold the person's prior consent for this call. It does not override a contact whose recorded call consent is no: if the person has agreed since, change the contact's consent first."
+            "description": "You hold the person's prior consent for this call. It counts only for US and Canadian numbers, where a recorded yes is needed. It never overrides a recorded no, in any country: if the person has agreed since, change the contact's consent first."
           },
           "metadata": {
             "deprecated": true
@@ -93686,7 +93686,14 @@
             "items": {
               "type": "string"
             },
-            "description": "The numbers you sent that were not queued, because a variable of theirs says no to calls (such as `call_consent`: `no`) or holds a consent value that isn't a clear yes."
+            "description": "The numbers you sent that were not queued, because a variable of theirs says no to calls (such as `call_consent`: `no`) or holds a consent value that isn't a clear yes. That is saved on the contact. A no is then refused on every later call to them, in any country; a value that isn't a clear yes, on calls to US and Canadian numbers."
+          },
+          "said_no_not_saved": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Present only when needed: numbers from `said_no_to_calls` whose no could not be saved on a contact, because a contact with another number holds the same last ten digits. Add them to your do-not-call list."
           }
         }
       },

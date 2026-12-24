@@ -546,7 +546,7 @@
             }
           },
           "503": {
-            "description": "A check could not run, so the call was not placed. Safe to retry with the same `Idempotency-Key`. `do_not_call_check_failed`: the do-not-call list could not be read. `gate_check_failed`: the call checks could not run. `policy_unavailable`: the contact rules could not be read. `national_dnc_check_failed`: the national do-not-call registry could not be checked. `national_dnc_unavailable`: the registry for this country is not available. `platform_dnc_check_failed`: the platform do-not-call list could not be checked. `voice_consent_check_failed`: call consent could not be checked. `balance_check_failed`: the wallet balance could not be checked. `concurrency_check_failed`: the limit of calls at once could not be checked. `contact_guard_unavailable`: could not check whether the person is already on a call. `opt_out_check_failed`: the unsubscribe list could not be checked. `approval_check_failed`: the approval could not be checked. `route_check_failed`: the route could not be checked. `idempotency_unavailable`: the retry guard is unavailable.",
+            "description": "A check could not run, so the call was not placed. Safe to retry with the same `Idempotency-Key`. `do_not_call_check_failed`: the do-not-call list could not be read. `gate_check_failed`: the call checks could not run. `policy_unavailable`: the contact rules could not be read. `national_dnc_check_failed`: the national do-not-call registry could not be checked. `national_dnc_unavailable`: the registry for this country is not available. `platform_dnc_check_failed`: the platform do-not-call list could not be checked. `voice_consent_check_failed`: call consent could not be checked. `balance_check_failed`: the wallet balance could not be checked. `concurrency_check_failed`: the limit of calls at once could not be checked. `contact_guard_unavailable`: could not check whether the person is already on a call. `opt_out_check_failed`: the unsubscribe list could not be checked. `approval_check_failed`: the approval could not be checked. `route_check_failed`: the route could not be checked. `engine_not_reached`: the voice service is restarting. `idempotency_unavailable`: the retry guard is unavailable.",
             "content": {
               "application/json": {
                 "schema": {
@@ -8233,7 +8233,7 @@
             }
           },
           "409": {
-            "description": "The request conflicts with current state. `deployment_already_active` includes the live `deployment_id`. `idempotency_in_progress`: a request with the same `Idempotency-Key` is still running; retry after `Retry-After` seconds to get its result. `agent_not_live`: the agent is a draft, paused or archived. Publish it (`POST /assistants/{assistant_id}/publish`) or resume it in the dashboard. Nothing was dialled. `changed_since_request`: a request held for approval was approved, but what it covers changed since; nothing was done, send it again. `agent_not_published`: the agent has no published version. `phone_number_in_use`: another agent or line holds the number. `phone_number_on_loan`: the number is lent to another workspace. `phone_number_not_owned`: the number belongs to another workspace. `phone_number_paused`: the number is paused. `phone_number_isolated`: the number is isolated after a spam-flag check. `phone_number_unavailable`: the number cannot take a campaign now. `api_key_owner_required`: the key has no usable owner. `conflict`: the calling service refused the campaign as conflicting with another.",
+            "description": "The request conflicts with current state. `deployment_already_active` includes the live `deployment_id`. `idempotency_in_progress`: a request with the same `Idempotency-Key` is still running; retry after `Retry-After` seconds to get its result. `agent_not_live`: the agent is a draft, paused or archived. Publish it (`POST /assistants/{assistant_id}/publish`) or resume it in the dashboard. Nothing was dialled. `changed_since_request`: a request held for approval was approved, but what it covers changed since; nothing was done, send it again. `agent_not_published`: the agent has no published version. `phone_number_in_use`: another agent or line holds the number. `phone_number_on_loan`: the number is lent to another workspace. `phone_number_not_owned`: the number belongs to another workspace. `phone_number_paused`: the number is paused. `phone_number_isolated`: the number is isolated after a spam-flag check. `phone_number_unavailable`: the number cannot take a campaign now. `api_key_owner_required`: the key has no usable owner. `conflict`: the calling service refused the campaign as conflicting with another. With a `schedule`, `conflict` means the same audience, agent, number and start time is already scheduled with different settings; stop or change that deployment first. Nothing was created.",
             "content": {
               "application/json": {
                 "schema": {
@@ -21893,7 +21893,7 @@
             }
           },
           "409": {
-            "description": "`idempotency_in_progress`; `changed` or `wrong_status`: it changed or already moved on; `changed_since_request`: it changed while it waited for approval; `dialer_list_unreadable`: the dialer's do-not-call list could not be read. Nothing was sent.",
+            "description": "`idempotency_in_progress`; `changed` or `wrong_status`: it changed or already moved on; `changed_since_request`: it changed while it waited for approval; `dialer_list_unreadable`: the dialer's do-not-call list can't be read for an API request, so start this broadcast from the dashboard. Nothing was sent.",
             "content": {
               "application/json": {
                 "schema": {
@@ -22239,8 +22239,7 @@
                                 "waiting_approval",
                                 "wrong_status",
                                 "changed",
-                                "changed_since_request",
-                                "dialer_list_unreadable"
+                                "changed_since_request"
                               ]
                             }
                           }

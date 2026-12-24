@@ -5,6 +5,8 @@ import asyncio
 import importlib.util
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Tuple
 from urllib.parse import urlsplit
@@ -180,3 +182,48 @@ def test_readme_coverage_is_current():
 def test_method_names_are_snake_case():
     for trail, _ in METHODS:
         assert all(re.fullmatch(r"[a-z][a-z0-9_]*", part) for part in trail), trail
+
+
+# ---------------------------------------------------------------- old query spellings, and output that must compile
+
+
+def test_an_old_query_spelling_is_not_a_second_argument():
+    sdk, calls, _ = client([json_(200, {})])
+    sdk.deployments.stop("d1", stop_mode="immediate")
+    sdk.contacts.list(page_size=5)
+    assert dict(calls[0].url.params) == {"stop_mode": "immediate"}
+    assert dict(calls[1].url.params) == {"page_size": "5"}
+
+
+def _generate(tmp_path, *names):
+    """Runs a copy of the generator, in a scratch tree, on one operation with these query parameters
+    (`(name, deprecated)` pairs)."""
+    work = tmp_path / "repo"
+    (work / "scripts").mkdir(parents=True)
+    (work / "spec").mkdir()
+    (work / "scripts" / "generate.py").write_text((ROOT / "scripts" / "generate.py").read_text())
+    spec = {"info": {}, "paths": {"/calls": {"get": {
+        "operationId": "getThing", "tags": ["Calls"], "responses": {},
+        "parameters": [{"name": n, "in": "query", "deprecated": d, "schema": {"type": "string"}} for n, d in names],
+    }}}}
+    # RESOURCES names operations this one-operation spec lacks: drop them, so only the generated method is left.
+    script = (
+        "import sys; sys.path.insert(0, 'scripts'); import generate; generate.RESOURCES.clear(); "
+        "generate.TAGS['Calls'].update(attr='calls', doc='Calls.'); sys.argv = ['generate', 'in.json']; generate.main()"
+    )
+    (work / "in.json").write_text(json.dumps(spec))
+    proc = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, cwd=work)
+    return proc, work / "allgas" / "_generated"
+
+
+def test_the_generator_drops_a_deprecated_query_parameter_with_the_same_python_name(tmp_path):
+    proc, out = _generate(tmp_path, ("stop_mode", False), ("stopMode", True))
+    assert proc.returncode == 0, proc.stderr
+    assert "query={'stop_mode': stop_mode}" in (out / "resources.py").read_text()
+
+
+def test_the_generator_fails_and_writes_nothing_when_its_output_does_not_compile(tmp_path):
+    proc, out = _generate(tmp_path, ("stop_mode", False), ("stopMode", False))
+    assert proc.returncode != 0
+    assert "does not compile" in proc.stderr
+    assert not out.exists()

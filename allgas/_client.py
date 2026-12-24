@@ -5,7 +5,7 @@ from typing import Any, Awaitable, Callable, Mapping, Optional
 
 import httpx
 
-from ._approval import ApprovalResult
+from ._types import AnyApproval
 from ._core import (
     DEFAULT_API_VERSION,
     DEFAULT_MAX_RETRIES,
@@ -166,7 +166,7 @@ class Allgas(TypedRequest, SyncCore):
     def __enter__(self) -> "Allgas":
         return self
 
-    def wait_for_approval(self, id: str, **kwargs: Any) -> ApprovalResult:
+    def wait_for_approval(self, id: str, **kwargs: Any) -> AnyApproval:
         """Polls an approval until it is decided (see ``approvals.wait``)."""
         return self.approvals.wait(id, **kwargs)
 
@@ -243,6 +243,6 @@ class AsyncAllgas(AsyncTypedRequest, AsyncCore):
     async def __aenter__(self) -> "AsyncAllgas":
         return self
 
-    async def wait_for_approval(self, id: str, **kwargs: Any) -> ApprovalResult:
+    async def wait_for_approval(self, id: str, **kwargs: Any) -> AnyApproval:
         """Polls an approval until it is decided (see ``approvals.wait``)."""
         return await self.approvals.wait(id, **kwargs)

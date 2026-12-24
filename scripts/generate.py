@@ -128,9 +128,9 @@ RESOURCES: List[Dict[str, Any]] = [
     {"cls": "Approvals", "attr": "approvals", "doc": "Operator approvals and held API requests.",
      "mixin": "ApprovalWait", "methods": [
         m("list", "listApprovals"),
-        pager("list_all", "listApprovals", "cursor", "Approval", "approvals"),
-        m("retrieve", "retrieveApproval", unwrap=True, returns="Union[Approval, ApprovalHold]",
-          doc="An Operator approval, or a held API request (`source: 'api_hold'`) made by this caller."),
+        pager("list_all", "listApprovals", "cursor", "AnyApproval", "approvals"),
+        m("retrieve", "retrieveApproval", unwrap=True, returns="AnyApproval",
+          doc="One approval of any kind: check `source` first (see AnyApproval)."),
         m("decide", "decideApproval"),
         m("approve", "approveApproval"),
         m("reject", "rejectApproval"),
@@ -152,16 +152,16 @@ RESOURCES: List[Dict[str, Any]] = [
     ], "children": [
         {"cls": "ChatConversations", "attr": "conversations", "doc": "Chat conversations.", "methods": [
             m("list", "listChatConversations"),
-            pager("list_all", "listChatConversations", "cursor", "Dict[str, Any]", "data"),
+            pager("list_all", "listChatConversations", "cursor", "", "data"),
             m("start", "startChatConversation"),
             m("retrieve", "getChatConversation"),
             m("list_messages", "listChatMessages"),
-            pager("list_all_messages", "listChatMessages", "cursor", "Dict[str, Any]", "data"),
+            pager("list_all_messages", "listChatMessages", "cursor", "", "data"),
             m("send", "sendChatMessage"),
         ]},
         {"cls": "ChatContacts", "attr": "contacts", "doc": "Chat contacts.", "methods": [
             m("list", "listChatContacts"),
-            pager("list_all", "listChatContacts", "cursor", "Dict[str, Any]", "data"),
+            pager("list_all", "listChatContacts", "cursor", "", "data"),
             m("retrieve", "getChatContact"),
             m("update", "updateChatContact"),
         ]},
@@ -476,6 +476,8 @@ class TypeGen:
         if "const" in schema:
             return f"Literal[{schema['const']!r}]"
         t = schema.get("type")
+        if t == "null":  # the second half of `oneOf: [X, {type: null}]`
+            return "None"
         types = t if isinstance(t, list) else [t] if t else []
         nullable = "null" in types or schema.get("nullable") is True
         types = [x for x in types if x != "null"]
@@ -580,9 +582,12 @@ class Op:
         order = re.findall(r"\{([^}]+)\}", path)
         self.path_params.sort(key=lambda p: order.index(p["name"]) if p["name"] in order else 99)
         self.query = []
+        current = {snake(p["name"]) for p in params if p["in"] == "query" and not p.get("deprecated")}
         for p in params:
             if p["in"] != "query":
                 continue
+            if p.get("deprecated") and snake(p["name"]) in current:
+                continue  # An old spelling (stopMode) of a parameter that is still there (stop_mode): one argument.
             deps: set = set()
             self.query.append((p["name"], gen.expr(p.get("schema", {}), base + pascal(p["name"]), deps),
                                bool(p.get("required"))))
@@ -603,6 +608,13 @@ class Op:
             self.body_type = gen.expr(schema, base + "Body", deps)
             if self.body_type in ("Any",):
                 self.body_type = "Dict[str, Any]"
+            # A JSON body or a file upload: with `files=` the body holds the form's other fields.
+            form = content["multipart/form-data"].get("schema", {}) if self.multipart and "application/json" in content else {}
+            fields = {k: v for k, v in form.get("properties", {}).items() if v.get("format") != "binary"}
+            if fields:
+                required = [k for k in form.get("required", []) if k in fields]
+                form_type = gen.expr({"type": "object", "required": required, "properties": fields}, base + "FormBody", deps)
+                self.body_type = f"Union[{self.body_type}, {form_type}]"
             self.body_required = bool(rb.get("required")) and not self.multipart
         resp_types: List[str] = []
         # Same rule as sdk-ts: the spec marks the operation (`x-hold`), or its 202 says so.
@@ -653,7 +665,9 @@ class Op:
                 items = gen.resolve(prop).get("items", {})
                 if "$ref" in items and items["$ref"].startswith("#/components/schemas/"):
                     return items["$ref"].split("/")[-1]
-        return "Dict[str, Any]"
+        # Items written out in the response itself: expr() has made a class for them, named after the response.
+        inline = f"{self.response}{pascal(key)}Item"
+        return inline if any(name == inline for name, _ in gen.classes) else "Dict[str, Any]"
 
     @property
     def result(self) -> str:
@@ -836,7 +850,7 @@ def render_resources(gen: TypeGen, ops: Dict[str, Op], resources: List[Dict[str,
         "    page_strategy,",
         ")",
         "from .._resource import AsyncResource, Resource",
-        "from .._types import ApprovalHold",
+        "from .._types import AnyApproval",
         "from . import schemas as t",
         "",
         "__all__ = [" + ", ".join(repr(n) for n in all_classes(resources)) + "]",
@@ -984,6 +998,19 @@ def write_readme_coverage(resources: List[Dict[str, Any]], ops: Dict[str, Op], s
         README.write_text(new, "utf-8")
 
 
+def write_generated(files: Dict[str, str]) -> None:
+    """Writes the generated modules, after compiling every one: a spec that yields code Python cannot import (say two
+    arguments with one name) fails here and leaves the files as they were."""
+    for name, text in files.items():
+        try:
+            compile(text, f"allgas/_generated/{name}", "exec")
+        except SyntaxError as e:
+            sys.exit(f"Generated {name} does not compile (line {e.lineno}): {e.msg}")
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (OUT / name).write_text(text, "utf-8")
+
+
 def main() -> None:
     source = sys.argv[1] if len(sys.argv) > 1 else str(VENDORED)
     if re.match(r"^https?://", source):
@@ -1023,23 +1050,24 @@ def main() -> None:
 
     resources = render_resources(gen, ops, all_resources)
     request = render_request(ops)
-    OUT.mkdir(parents=True, exist_ok=True)
-    (OUT / "schemas.py").write_text(gen.render(), "utf-8")
-    (OUT / "resources.py").write_text(resources, "utf-8")
-    (OUT / "request.py").write_text(request, "utf-8")
-    (OUT / "routes.py").write_text(render_routes(ops), "utf-8")
     manifest = operation_manifest(all_resources, ops)
-    (OUT / "__init__.py").write_text(
-        '"""Generated code. Do not edit by hand: run `python scripts/generate.py`."""\n'
-        f"SPEC_TITLE = {spec.get('info', {}).get('title')!r}\n"
-        f"SPEC_VERSION = {spec.get('info', {}).get('version')!r}\n"
-        f"OPERATION_COUNT = {len(ops)}\n"
-        "\n#: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.\n"
-        "OPERATIONS = {\n"
-        + "".join(f"    {k!r}: {v!r},\n" for k, v in manifest.items())
-        + "}\n",
-        "utf-8",
-    )
+    files = {
+        "schemas.py": gen.render(),
+        "resources.py": resources,
+        "request.py": request,
+        "routes.py": render_routes(ops),
+        "__init__.py": (
+            '"""Generated code. Do not edit by hand: run `python scripts/generate.py`."""\n'
+            f"SPEC_TITLE = {spec.get('info', {}).get('title')!r}\n"
+            f"SPEC_VERSION = {spec.get('info', {}).get('version')!r}\n"
+            f"OPERATION_COUNT = {len(ops)}\n"
+            "\n#: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.\n"
+            "OPERATIONS = {\n"
+            + "".join(f"    {k!r}: {v!r},\n" for k, v in manifest.items())
+            + "}\n"
+        ),
+    }
+    write_generated(files)
     write_readme_coverage(all_resources, ops, spec)
     print(f"Wrote {OUT}: {len(gen.classes)} TypedDicts, {len(gen.aliases)} aliases, {len(ops)} operations")
     if unmapped:

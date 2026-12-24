@@ -4,13 +4,12 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Optional, Union
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Dict, Optional
 
 from ._errors import AllgasApprovalTimeoutError
 
 if TYPE_CHECKING:
-    from ._generated.schemas import Approval
-    from ._types import ApprovalHold
+    from ._types import AnyApproval
 
 #: Statuses that are still waiting: holds (``pending``, ``running``) and Operator approvals (``open``).
 WAITING_STATUSES = frozenset({"pending", "running", "open", "pending_approval"})
@@ -69,14 +68,20 @@ def _status(approval: Any) -> Optional[str]:
     return s if isinstance(s, str) else None
 
 
-ApprovalResult = Union["Approval", "ApprovalHold"]
+def _finished(approval: Any) -> bool:
+    """False while there is still something to wait for."""
+    status = _status(approval)
+    if status is None or status in WAITING_STATUSES:
+        return False
+    # An approved message or call is still to be sent: its own end is `succeeded` or `failed`.
+    return not (status == "approved" and approval.get("source") == "outbound_hold")
 
 
 class ApprovalWait:
     """Adds wait() to the sync Approvals resource."""
 
     if TYPE_CHECKING:
-        retrieve: Callable[..., ApprovalResult]
+        retrieve: Callable[..., "AnyApproval"]
 
     def wait(
         self,
@@ -84,13 +89,17 @@ class ApprovalWait:
         *,
         interval: float = 3.0,
         timeout: float = 15 * 60.0,
-        on_poll: Optional[Callable[[ApprovalResult], None]] = None,
+        on_poll: Optional[Callable[["AnyApproval"], None]] = None,
         sleep: Optional[Callable[[float], None]] = None,
-    ) -> ApprovalResult:
-        """Polls ``GET /approvals/{id}`` until the approval leaves pending / running / open, and returns it.
+    ) -> "AnyApproval":
+        """Polls ``GET /approvals/{id}`` until the approval stops waiting, and returns it.
 
-        For a held API request, ``status`` ends as ``succeeded``, ``failed``, ``declined`` or ``expired``, and
-        ``result`` holds the held request's own answer. Raises AllgasApprovalTimeoutError after ``timeout`` seconds.
+        A held API request (``source: 'api_hold'``) ends as ``succeeded``, ``failed``, ``declined`` or ``expired``,
+        and ``result`` holds the request's own answer. A held message or call (``'outbound_hold'``) is waited on past
+        ``approved``, until it is ``succeeded``, ``failed``, ``declined``, ``expired`` or ``cancelled``. For an AI
+        client's request (``'mcp_confirmation'``), ``approved`` is returned but is not the end: nothing has run until
+        that client sends the request again, after which it reads ``succeeded``. Raises AllgasApprovalTimeoutError
+        after ``timeout`` seconds.
         """
         do_sleep = sleep or time.sleep
         deadline = time.monotonic() + timeout
@@ -98,11 +107,10 @@ class ApprovalWait:
             approval = self.retrieve(id)
             if on_poll:
                 on_poll(approval)
-            last = _status(approval)
-            if last is not None and last not in WAITING_STATUSES:
+            if _finished(approval):
                 return approval
             if time.monotonic() + interval > deadline:
-                raise AllgasApprovalTimeoutError(id, last)
+                raise AllgasApprovalTimeoutError(id, _status(approval))
             do_sleep(interval)
 
 
@@ -110,7 +118,7 @@ class AsyncApprovalWait:
     """Adds wait() to the async Approvals resource."""
 
     if TYPE_CHECKING:
-        retrieve: Callable[..., Awaitable[ApprovalResult]]
+        retrieve: Callable[..., Awaitable["AnyApproval"]]
 
     async def wait(
         self,
@@ -118,9 +126,9 @@ class AsyncApprovalWait:
         *,
         interval: float = 3.0,
         timeout: float = 15 * 60.0,
-        on_poll: Optional[Callable[[ApprovalResult], None]] = None,
+        on_poll: Optional[Callable[["AnyApproval"], None]] = None,
         sleep: Optional[Callable[[float], Awaitable[None]]] = None,
-    ) -> ApprovalResult:
+    ) -> "AnyApproval":
         """Async wait(); see ApprovalWait.wait."""
         do_sleep = sleep or asyncio.sleep
         deadline = time.monotonic() + timeout
@@ -128,9 +136,8 @@ class AsyncApprovalWait:
             approval = await self.retrieve(id)
             if on_poll:
                 on_poll(approval)
-            last = _status(approval)
-            if last is not None and last not in WAITING_STATUSES:
+            if _finished(approval):
                 return approval
             if time.monotonic() + interval > deadline:
-                raise AllgasApprovalTimeoutError(id, last)
+                raise AllgasApprovalTimeoutError(id, _status(approval))
             await do_sleep(interval)

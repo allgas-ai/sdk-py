@@ -1,5 +1,114 @@
 # Changelog
 
+## 2.0.0
+
+Matches the current API: **393 operations**, up from 332. No client method was removed or renamed, and no positional
+argument moved.
+
+### Breaks running code
+
+- `crm.get_stage_gate` now requires `to`. The API already refused a call without it. Change: pass `to="<stage>"`.
+- 26 type names are gone from `allgas.types`, so importing one fails. Change the import:
+  - `FlowAgentSetupResponse`, `FlowCampaignLaunchResponse`, `FlowContactImportResponse` and
+    `FlowWorkspaceSetupResponse`: use `FlowResult`.
+  - Their 16 parts (`...ResponseChecksItem`, `...ResponseStepsItem`, `...ResponseStepsItemApproval`,
+    `...ResponseStepsItemError`): use `FlowResultChecksItem`, `FlowResultStepsItem`, `FlowResultStepsItemApproval`,
+    `FlowResultStepsItemError`.
+  - `SendPaymentLinkResponse`: use `PaymentLink`. `SendPaymentLinkResponseDelivery`: use `PaymentLinkDelivery`.
+  - `GetSetupTemplateResponse` and `ListSetupTemplatesResponseDataItem`: use `SetupTemplate`.
+  - `StartCaseRequestSubject`: use `CaseSubject`. `StartCaseRequestParticipantsItem`: use `CaseParticipantInput`.
+
+### Breaks only type checking
+
+- Most answers that were `Dict[str, Any]` are now named `TypedDict`s, and some named ones changed name, including the
+  items of the chat paginators (`V1ChatConversation`, `V1ChatMessage`, `V1ChatContact`). Change: update your
+  annotations to the new names, or drop them and let the type be inferred.
+- Many request bodies that were `Dict[str, Any]` are now `TypedDict`s (`chat`, `settings`, `integrations` and more).
+  Change: write the dict in the call, or annotate your variable with the body type from `allgas.types`; fix the
+  keys mypy reports.
+- Fields inside bodies are narrower: for example `links` on CRM records is a map of strings, not a list, and several
+  reasons and states are fixed lists. Change: send the shape in the type.
+- `add_case_party` bodies require `role`. Inside bodies, `agents.test` `subject` needs `type` and `ref`,
+  `crm.query_records` `sort` needs `key`, and `flows.agent_setup` `agent` needs `name` and `voice`. Change: add them.
+- Fixed lists instead of any string: `status` on `deployments.list`, `type` and `channel` on `chat.contacts.list`
+  (and their `list_all`). `limit` on `crm.get_record_timeline` is an `int`. Change: pass one of the listed values, or
+  an `int`.
+- `approvals.retrieve`, `wait_for_approval`, `approvals.wait` and `approvals.list_all` can answer two more kinds,
+  `outbound_hold` and `mcp_confirmation`, which have no `case_id` or `question` (`approvals.list` too). Change: check
+  `approval.get("source")` before reading a field. The new type `AnyApproval` names all four; type checkers do not
+  narrow it by `source`, so use `cast(ApprovalHold, approval)` after the check.
+- The `summary` of a held request is an object, not a string: read `summary["title"]`.
+- `knowledge.get_workspace_map` `omitted` is now a list of `{section, needs_scope}`, not of strings. Change: read
+  `["section"]`.
+- Some answer fields can now be `None` or missing, for example `calls.list` `call_uuid`, many `created_at` and
+  `updated_at`, the price fields of `phone_numbers.rent`, a case's participants and steps, an agent's
+  `draft`, a chat `conversation` and `message`, and `webhooks.create_endpoint` `secret`. Change: check before use.
+- Some answer fields can hold new values: webhook event names, do-not-call sources, contact timeline kinds, alert
+  `urgent_kinds`, a CRM case `stage_kind` (`lead`), an AI note `visibility` (`agent`) and the status `stopping` after
+  `deployments.stop` or `stop_inbound`. Change: keep a default branch.
+- An assistant's `max_call_duration_minutes` is a `float`, not an `int`.
+- Agency client limits: `monthly_minutes` and `monthly_spend_minor` are gone, in answers and in what you send. The API does not know these names.
+  Change: use `monthly_minutes_cap` and `monthly_spend_cap_credits` (the second is in credits).
+- `"import_csv"` is no longer an upload purpose and `"invited"` is no longer a client status. Change: remove them.
+- May now answer `PendingApproval`: `assistants.update`, `assistants.create_share_link`, `crm.update_case_party`,
+  `integrations.set_meta_pages`. Change: check `is_pending_approval(res)` first. `headless.create_handoff` and
+  `headless.send_payment_link` no longer do; you can drop that check.
+
+### Check your code
+
+- `webhooks.create_endpoint`, `update_endpoint`, `delete_endpoint` and `rotate_endpoint_secret` can now answer a
+  `PendingApproval`. Check `is_pending_approval(res)` before reading a field.
+- The signing `secret` of a new or rotated webhook endpoint is now an optional key. An API key gets it as before. A
+  member's token gets `secret_note` instead, and an approved request never returns it.
+- More approval `action` values.
+- API keys in lists now carry `mode` (`live` or `test`).
+
+### Fixed
+
+- Request bodies and answers that named no field, or were plain dicts, now have their fields typed.
+
+### Behaviour change
+
+- `wait_for_approval` no longer returns a held message or call (`source: "outbound_hold"`) at `approved`: it waits
+  until it is sent or fails.
+- The API now requires an `Idempotency-Key` on `headless.create_handoff`, `headless.create_upload`,
+  `headless.complete_upload`, `headless.create_test_call` and `headless.send_payment_link`, as it already did on
+  `chat.conversations.start` and `send`. The SDK sends one by itself; with `auto_idempotency=False` you must pass your
+  own on each of them.
+- 40 more `POST` and `PATCH` writes (assistants, agents, contacts, audiences, approvals, webhook endpoints and more)
+  now get an automatic `Idempotency-Key` and are retried after a network error, 408, 429, 502, 503 or 504. Pass
+  `idempotency_key=False`, or `max_retries=0`, to keep a call from being retried. `integrations.set_meta_pages` (a PUT,
+  already retried) now gets a key too.
+
+### Added
+
+- API keys: `organization.create_api_key` (always waits for a person; the key is shown once to whoever approves it,
+  never to your code) and `organization.revoke_api_key`. `organization.get_my_permissions`.
+  With an organization API key: `create_api_key` and `chat.take_over_conversation` answer 403, because they need a
+  person's own access, and a key can revoke only itself.
+- CRM setup: `crm.create_field`, `update_field`, `delete_field`, `create_stage`, `update_stage`, `delete_stage`.
+- CRM records: `crm.delete_record`, `merge_records`, `bulk_update_records`.
+- Chat: `chat.assign_conversation`, `take_over_conversation`, `hand_back_conversation`, `close_conversation`,
+  `reopen_conversation`, `send_attachment`, `list_notes`, `list_all_notes`, `add_note`, `set_conversation_labels`,
+  `list_labels`, `list_templates`.
+- Campaigns: `deployments.pause`, `resume`, `update_schedule`.
+- Live calls: `calls.hang_up`, `transfer` (can answer `PendingApproval`), `listen_to`. `calls.create` takes `from_number`.
+- `calls.search_transcripts`, and files of many calls or contacts: `calls.create_export`, `get_export`,
+  `get_export_link`.
+- Broadcasts: `chat.list_broadcasts`, `list_all_broadcasts`, `get_broadcast`, `create_broadcast`, `start_broadcast` and
+  `resume_broadcast` (both wait for approval), `pause_broadcast`, `cancel_broadcast`.
+- `agency.preview_client_close` and `close_client` (always waits for approval; closing cannot be undone).
+- `assistants.create` and `generate` take `channel: "chat"`.
+- Agent versions: `assistants.list_versions`, `get_version`, `diff_version`, `rollback_version`, `unpublish`,
+  `rename_knowledge_document`, `remove_knowledge_document`.
+- Invoices: `invoices.create`, `update`, `issue`, `send`, `void`. Invoice lines also carry their kind, catalog item and
+  tax settings.
+- `audiences.update`, `audiences.unarchive`, `headless.list_previews`, `list_all_previews`,
+  `integrations.decide_trigger_batch`.
+- `phone_numbers.search_available` takes `type`, `region` and `contains`.
+- `assistants.update_share_link`, `crm.list_document_templates`, `webhooks.get_delivery`, 12 `list_all...` paginators and
+  new optional arguments on many list and write methods.
+
 ## 1.0.0
 
 The SDK moves to the allgas name. Hard cutover: no old names are kept.

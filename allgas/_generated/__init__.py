@@ -1,7 +1,7 @@
 """Generated code. Do not edit by hand: run `python scripts/generate.py`."""
 SPEC_TITLE = 'Allgas API'
 SPEC_VERSION = 'v1'
-OPERATION_COUNT = 377
+OPERATION_COUNT = 393
 
 #: operationId -> (method, path, SDK method on the client, experimental). Mirrors sdk-ts operations.
 OPERATIONS = {
@@ -9,6 +9,9 @@ OPERATIONS = {
     'createCall': ('post', '/calls', 'calls.create', False),
     'retrieveCall': ('get', '/calls/{call_uuid}', 'calls.retrieve', False),
     'downloadCallRecording': ('get', '/calls/{call_uuid}/recording', 'calls.get_recording_url', False),
+    'hangUpCall': ('post', '/calls/{call_uuid}/hangup', 'calls.hang_up', False),
+    'transferCall': ('post', '/calls/{call_uuid}/transfer', 'calls.transfer', False),
+    'listenToCall': ('post', '/calls/{call_uuid}/listen', 'calls.listen_to', False),
     'listAssistants': ('get', '/assistants', 'assistants.list', False),
     'createAssistant': ('post', '/assistants', 'assistants.create', False),
     'retrieveAssistant': ('get', '/assistants/{assistant_id}', 'assistants.retrieve', False),
@@ -93,6 +96,13 @@ OPERATIONS = {
     'setChatConversationLabels': ('put', '/chat/conversations/{id}/labels', 'chat.set_conversation_labels', False),
     'listChatLabels': ('get', '/chat/labels', 'chat.list_labels', False),
     'listChatTemplates': ('get', '/chat/templates', 'chat.list_templates', False),
+    'listChatBroadcasts': ('get', '/chat/broadcasts', 'chat.list_broadcasts', False),
+    'createChatBroadcast': ('post', '/chat/broadcasts', 'chat.create_broadcast', False),
+    'getChatBroadcast': ('get', '/chat/broadcasts/{id}', 'chat.get_broadcast', False),
+    'startChatBroadcast': ('post', '/chat/broadcasts/{id}/start', 'chat.start_broadcast', False),
+    'resumeChatBroadcast': ('post', '/chat/broadcasts/{id}/resume', 'chat.resume_broadcast', False),
+    'pauseChatBroadcast': ('post', '/chat/broadcasts/{id}/pause', 'chat.pause_broadcast', False),
+    'cancelChatBroadcast': ('post', '/chat/broadcasts/{id}/cancel', 'chat.cancel_broadcast', False),
     'listChatContacts': ('get', '/chat/contacts', 'chat.contacts.list', False),
     'getChatContact': ('get', '/chat/contacts/{id}', 'chat.contacts.retrieve', False),
     'updateChatContact': ('patch', '/chat/contacts/{id}', 'chat.contacts.update', False),
@@ -239,6 +249,8 @@ OPERATIONS = {
     'listAgencyClients': ('get', '/agency/clients', 'agency.list_clients', False),
     'createAgencyClient': ('post', '/agency/clients', 'agency.create_client', False),
     'getAgencyClient': ('get', '/agency/clients/{client_id}', 'agency.get_client', False),
+    'previewAgencyClientClose': ('get', '/agency/clients/{client_id}/close', 'agency.preview_client_close', False),
+    'closeAgencyClient': ('post', '/agency/clients/{client_id}/close', 'agency.close_client', False),
     'suspendAgencyClient': ('post', '/agency/clients/{client_id}/suspend', 'agency.suspend_client', False),
     'resumeAgencyClient': ('post', '/agency/clients/{client_id}/resume', 'agency.resume_client', False),
     'getAgencyClientLimits': ('get', '/agency/clients/{client_id}/limits', 'agency.get_client_limits', False),
@@ -382,4 +394,8 @@ OPERATIONS = {
     'unarchiveAudience': ('post', '/audiences/{audience_id}/unarchive', 'audiences.unarchive', False),
     'renameKnowledgeDocument': ('patch', '/assistants/{assistant_id}/knowledge/{doc_id}', 'assistants.rename_knowledge_document', False),
     'removeKnowledgeDocument': ('delete', '/assistants/{assistant_id}/knowledge/{doc_id}', 'assistants.remove_knowledge_document', False),
+    'searchCallTranscripts': ('get', '/calls/search', 'calls.search_transcripts', False),
+    'createExport': ('post', '/exports', 'calls.create_export', False),
+    'getExport': ('get', '/exports/{id}', 'calls.get_export', False),
+    'getExportLink': ('get', '/exports/{id}/link', 'calls.get_export_link', False),
 }

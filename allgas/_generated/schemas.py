@@ -50,6 +50,7 @@ class CreateCallRequest(_CreateCallRequestRequired, total=False):
     variables: Dict[str, Union[str, float, bool]]
     prior_consent: Any
     metadata: Any
+    from_number: Optional[str]
 
 
 class CallCreated(TypedDict):
@@ -295,6 +296,7 @@ class CreateAssistantRequest(_CreateAssistantRequestRequired, total=False):
     post_call_analysis: Optional[List[PostCallAnalysisQuestionInput]]
     call_flow: Union[CallFlowInput, None]
     stt_language_hints: Any
+    channel: Literal['voice', 'chat']
 
 
 class UpdateAssistantRequest(TypedDict, total=False):
@@ -2272,7 +2274,7 @@ class _PendingApprovalRequired(TypedDict):
     approval_id: str
     approve_url: str
     expires_at: str
-    action: Literal['call.create', 'deployment.create', 'deployment.contacts_add', 'deployment.inbound', 'sales.run', 'phone_number.rent', 'member.remove', 'member.role', 'invitation.create', 'invitation.revoke', 'sales_team.delete', 'branch.delete', 'workspace.require_mfa', 'billing_details.update', 'auto_reload.update', 'do_not_call.remove', 'sales_team.chat', 'branch.visibility', 'sales_team.members', 'branch.members', 'layout.workspace', 'layout.role', 'layout.team', 'layout.person', 'integration.delete', 'integration.meta_pages_remove', 'integration.connect', 'integration.shopify_connect', 'integration.reconnect', 'integration.settings', 'integration.trigger', 'integration.trigger_replay', 'integration.trigger_batch', 'integration.event_replay', 'integration.test_lead', 'chat.start', 'chat.send', 'chat.attachment', 'chat.contact_update', 'chat.agent_update', 'case.start', 'contact.delete', 'contact.merge', 'contact.bulk_update', 'crm_field.create', 'crm_field.update', 'crm_field.delete', 'crm_stage.create', 'crm_stage.update', 'crm_stage.delete', 'contact.stage_move', 'case.portal_access', 'contact.form_submit', 'contact.form_link', 'contact.upload_link', 'contact.document_status', 'contact.import', 'agency.client_suspend', 'agency.template_push', 'agency.limits_bulk', 'test_call.create', 'assistant.publish', 'assistant.rollback', 'assistant.update', 'assistant.share_link_create', 'assistant.share_link_open', 'deployment.stop', 'deployment.inbound_stop', 'phone_number.release', 'audience.archive', 'audience.contact_remove', 'assistant.delete', 'webhook.create', 'webhook.update', 'webhook.delete', 'webhook.secret_rotate', 'assistant.knowledge_add', 'deployment.pause', 'deployment.resume', 'deployment.schedule', 'assistant.knowledge_remove', 'invoice.payment_record', 'invoice.send', 'invoice.void', 'invoice.issue', 'api_key.create', 'api_key.revoke']
+    action: Literal['call.create', 'deployment.create', 'deployment.contacts_add', 'deployment.inbound', 'sales.run', 'phone_number.rent', 'member.remove', 'member.role', 'invitation.create', 'invitation.revoke', 'sales_team.delete', 'branch.delete', 'workspace.require_mfa', 'billing_details.update', 'auto_reload.update', 'do_not_call.remove', 'sales_team.chat', 'branch.visibility', 'sales_team.members', 'branch.members', 'layout.workspace', 'layout.role', 'layout.team', 'layout.person', 'integration.delete', 'integration.meta_pages_remove', 'integration.connect', 'integration.shopify_connect', 'integration.reconnect', 'integration.settings', 'integration.trigger', 'integration.trigger_replay', 'integration.trigger_batch', 'integration.event_replay', 'integration.test_lead', 'chat.start', 'chat.send', 'chat.attachment', 'chat.contact_update', 'chat.agent_update', 'chat.broadcast_start', 'chat.broadcast_resume', 'case.start', 'contact.delete', 'contact.merge', 'contact.bulk_update', 'crm_field.create', 'crm_field.update', 'crm_field.delete', 'crm_stage.create', 'crm_stage.update', 'crm_stage.delete', 'contact.stage_move', 'case.portal_access', 'contact.form_submit', 'contact.form_link', 'contact.upload_link', 'contact.document_status', 'contact.import', 'agency.client_suspend', 'agency.template_push', 'agency.limits_bulk', 'agency.client_close', 'test_call.create', 'assistant.publish', 'assistant.rollback', 'assistant.update', 'assistant.share_link_create', 'assistant.share_link_open', 'deployment.stop', 'deployment.inbound_stop', 'phone_number.release', 'audience.archive', 'audience.contact_remove', 'assistant.delete', 'webhook.create', 'webhook.update', 'webhook.delete', 'webhook.secret_rotate', 'assistant.knowledge_add', 'deployment.pause', 'deployment.resume', 'deployment.schedule', 'assistant.knowledge_remove', 'invoice.payment_record', 'invoice.send', 'invoice.void', 'invoice.issue', 'api_key.create', 'api_key.revoke', 'call.hangup', 'call.transfer']
     summary: Union[HoldSummary, None]
     approval_link: Optional[str]
     approval_link_expires_at: Optional[str]
@@ -2292,7 +2294,7 @@ class ApiHoldResult(TypedDict, total=False):
     body: Any
 
 
-ApiHold = TypedDict('ApiHold', {'id': 'str', 'object': "Literal['approval']", 'source': "Literal['api_hold']", 'status': "Literal['pending', 'running', 'succeeded', 'failed', 'declined', 'expired']", 'action': "Literal['call.create', 'deployment.create', 'deployment.contacts_add', 'deployment.inbound', 'sales.run', 'phone_number.rent', 'member.remove', 'member.role', 'invitation.create', 'invitation.revoke', 'sales_team.delete', 'branch.delete', 'workspace.require_mfa', 'billing_details.update', 'auto_reload.update', 'do_not_call.remove', 'sales_team.chat', 'branch.visibility', 'sales_team.members', 'branch.members', 'layout.workspace', 'layout.role', 'layout.team', 'layout.person', 'integration.delete', 'integration.meta_pages_remove', 'integration.connect', 'integration.shopify_connect', 'integration.reconnect', 'integration.settings', 'integration.trigger', 'integration.trigger_replay', 'integration.trigger_batch', 'integration.event_replay', 'integration.test_lead', 'chat.start', 'chat.send', 'chat.attachment', 'chat.contact_update', 'chat.agent_update', 'case.start', 'contact.delete', 'contact.merge', 'contact.bulk_update', 'crm_field.create', 'crm_field.update', 'crm_field.delete', 'crm_stage.create', 'crm_stage.update', 'crm_stage.delete', 'contact.stage_move', 'case.portal_access', 'contact.form_submit', 'contact.form_link', 'contact.upload_link', 'contact.document_status', 'contact.import', 'agency.client_suspend', 'agency.template_push', 'agency.limits_bulk', 'test_call.create', 'assistant.publish', 'assistant.rollback', 'assistant.update', 'assistant.share_link_create', 'assistant.share_link_open', 'deployment.stop', 'deployment.inbound_stop', 'phone_number.release', 'audience.archive', 'audience.contact_remove', 'assistant.delete', 'webhook.create', 'webhook.update', 'webhook.delete', 'webhook.secret_rotate', 'assistant.knowledge_add', 'deployment.pause', 'deployment.resume', 'deployment.schedule', 'assistant.knowledge_remove', 'invoice.payment_record', 'invoice.send', 'invoice.void', 'invoice.issue', 'api_key.create', 'api_key.revoke']", 'class': "Literal['outward', 'money']", 'summary': 'Union[HoldSummary, None]', 'approve_url': 'Optional[str]', 'expires_at': 'str', 'created_at': 'str', 'decided_at': 'Optional[str]', 'finished_at': 'Optional[str]', 'outcome_unknown': 'bool', 'result': 'Optional[ApiHoldResult]', 'approval_link': 'Optional[str]', 'approval_link_expires_at': 'Optional[str]', 'approvals_required': 'Literal[1, 2]', 'approvals_given': 'int', 'first_approved_at': 'Optional[str]', 'failure_message': 'Optional[str]'}, total=False)
+ApiHold = TypedDict('ApiHold', {'id': 'str', 'object': "Literal['approval']", 'source': "Literal['api_hold']", 'status': "Literal['pending', 'running', 'succeeded', 'failed', 'declined', 'expired']", 'action': "Literal['call.create', 'deployment.create', 'deployment.contacts_add', 'deployment.inbound', 'sales.run', 'phone_number.rent', 'member.remove', 'member.role', 'invitation.create', 'invitation.revoke', 'sales_team.delete', 'branch.delete', 'workspace.require_mfa', 'billing_details.update', 'auto_reload.update', 'do_not_call.remove', 'sales_team.chat', 'branch.visibility', 'sales_team.members', 'branch.members', 'layout.workspace', 'layout.role', 'layout.team', 'layout.person', 'integration.delete', 'integration.meta_pages_remove', 'integration.connect', 'integration.shopify_connect', 'integration.reconnect', 'integration.settings', 'integration.trigger', 'integration.trigger_replay', 'integration.trigger_batch', 'integration.event_replay', 'integration.test_lead', 'chat.start', 'chat.send', 'chat.attachment', 'chat.contact_update', 'chat.agent_update', 'chat.broadcast_start', 'chat.broadcast_resume', 'case.start', 'contact.delete', 'contact.merge', 'contact.bulk_update', 'crm_field.create', 'crm_field.update', 'crm_field.delete', 'crm_stage.create', 'crm_stage.update', 'crm_stage.delete', 'contact.stage_move', 'case.portal_access', 'contact.form_submit', 'contact.form_link', 'contact.upload_link', 'contact.document_status', 'contact.import', 'agency.client_suspend', 'agency.template_push', 'agency.limits_bulk', 'agency.client_close', 'test_call.create', 'assistant.publish', 'assistant.rollback', 'assistant.update', 'assistant.share_link_create', 'assistant.share_link_open', 'deployment.stop', 'deployment.inbound_stop', 'phone_number.release', 'audience.archive', 'audience.contact_remove', 'assistant.delete', 'webhook.create', 'webhook.update', 'webhook.delete', 'webhook.secret_rotate', 'assistant.knowledge_add', 'deployment.pause', 'deployment.resume', 'deployment.schedule', 'assistant.knowledge_remove', 'invoice.payment_record', 'invoice.send', 'invoice.void', 'invoice.issue', 'api_key.create', 'api_key.revoke', 'call.hangup', 'call.transfer']", 'class': "Literal['outward', 'money']", 'summary': 'Union[HoldSummary, None]', 'approve_url': 'Optional[str]', 'expires_at': 'str', 'created_at': 'str', 'decided_at': 'Optional[str]', 'finished_at': 'Optional[str]', 'outcome_unknown': 'bool', 'result': 'Optional[ApiHoldResult]', 'approval_link': 'Optional[str]', 'approval_link_expires_at': 'Optional[str]', 'approvals_required': 'Literal[1, 2]', 'approvals_given': 'int', 'first_approved_at': 'Optional[str]', 'failure_message': 'Optional[str]'}, total=False)
 
 
 class UsageReportDataCredentialsItemTotalsCalls(TypedDict):
@@ -2782,6 +2784,7 @@ class InvoiceDetailRefundsItem(TypedDict, total=False):
 
 class InvoiceDetail(Invoice, total=False):
     buyer: InvoiceDetailBuyer
+    pay_link_not_cancelled: bool
     lines: List[InvoiceDetailLinesItem]
     payments: List[InvoicePayment]
     credit_notes: List[InvoiceDetailCreditNotesItem]
@@ -6850,6 +6853,25 @@ class V1ChatTemplate(TypedDict):
     numbers: List[str]
 
 
+class _V1ChatBroadcastRequired(TypedDict):
+    id: str
+    status: str
+
+
+class V1ChatBroadcast(_V1ChatBroadcastRequired, total=False):
+    "A broadcast (a campaign in the chat inbox)."
+    name: str
+    channel: Literal['whatsapp', 'sms']
+    pause_reason: Optional[str]
+    inbox_id: Optional[int]
+    sender: Optional[str]
+    audience: Dict[str, Any]
+    message: Dict[str, Any]
+    consent: Optional[Dict[str, Any]]
+    counts: Dict[str, Any]
+    version: int
+
+
 class CallAnalyzedCallContact(TypedDict):
     phone: Optional[str]
     name: Optional[str]
@@ -7143,6 +7165,31 @@ class RetrieveCallResponse(TypedDict):
     data: Call
 
 
+class HangUpCallResponse(TypedDict):
+    call_id: str
+    status: Literal['ending', 'already_ending']
+
+
+class TransferCallBody(TypedDict):
+    to: str
+
+
+class TransferCallResponse(TypedDict):
+    call_id: str
+    status: Literal['transfer_accepted']
+    mode: Literal['cold']
+    carrier: str
+
+
+class ListenToCallResponse(TypedDict):
+    call_id: str
+    url: str
+    expires_at: str
+    encoding: str
+    sample_rate: int
+    tracks: List[str]
+
+
 class _ListAssistantsResponseRequired(TypedDict):
     success: Literal[True]
     data: List[Assistant]
@@ -7193,6 +7240,10 @@ class AddKnowledgeBaseDocumentBody1(_AddKnowledgeBaseDocumentBody1Required, tota
 
 class AddKnowledgeBaseDocumentBody2(TypedDict):
     url: str
+
+
+class AddKnowledgeBaseDocumentFormBody(TypedDict, total=False):
+    name: str
 
 
 class AddKnowledgeBaseDocumentResponse(TypedDict):
@@ -7249,11 +7300,26 @@ class ListAudiencesResponse(TypedDict):
     offset: int
 
 
-class CreateAudienceResponse(TypedDict):
+class CreateAudienceResponseImportSummaryOtherNumber(TypedDict, total=False):
+    "Contacts sent whose number is another one than a record with the same last ten digits already has, or than an earlier contact sent has (the same digits with another country code). They stay in the audience but are not added to records."
+    count: int
+    rows: List[int]
+
+
+class CreateAudienceResponseImportSummary(TypedDict, total=False):
+    "What happens to the contacts as CRM records."
+    other_number: CreateAudienceResponseImportSummaryOtherNumber
+
+
+class _CreateAudienceResponseRequired(TypedDict):
     success: Literal[True]
     data: Audience
     contacts_added: int
     duplicates_skipped: int
+
+
+class CreateAudienceResponse(_CreateAudienceResponseRequired, total=False):
+    import_summary: CreateAudienceResponseImportSummary
 
 
 class RetrieveAudienceResponse(TypedDict):
@@ -7283,11 +7349,26 @@ class ListAudienceContactsResponse(TypedDict):
     offset: int
 
 
-class AddAudienceContactsResponse(TypedDict):
+class AddAudienceContactsResponseImportSummaryOtherNumber(TypedDict, total=False):
+    "Contacts sent whose number is another one than a record with the same last ten digits already has, or than an earlier contact sent has (the same digits with another country code). They stay in the audience but are not added to records."
+    count: int
+    rows: List[int]
+
+
+class AddAudienceContactsResponseImportSummary(TypedDict, total=False):
+    "What happens to the contacts as CRM records."
+    other_number: AddAudienceContactsResponseImportSummaryOtherNumber
+
+
+class _AddAudienceContactsResponseRequired(TypedDict):
     success: Literal[True]
     data: Audience
     contacts_added: int
     duplicates_skipped: int
+
+
+class AddAudienceContactsResponse(_AddAudienceContactsResponseRequired, total=False):
+    import_summary: AddAudienceContactsResponseImportSummary
 
 
 class RemoveAudienceContactResponse(TypedDict):
@@ -7781,6 +7862,85 @@ class ListChatTemplatesResponse(TypedDict):
     has_more: bool
 
 
+class _ListChatBroadcastsResponseRequired(TypedDict):
+    data: List[V1ChatBroadcast]
+    has_more: bool
+    next_cursor: Optional[str]
+
+
+class ListChatBroadcastsResponse(_ListChatBroadcastsResponseRequired, total=False):
+    total: int
+
+
+class _CreateChatBroadcastBodyAudienceSourcesItemRequired(TypedDict):
+    type: Literal['list', 'segment', 'label']
+
+
+class CreateChatBroadcastBodyAudienceSourcesItem(_CreateChatBroadcastBodyAudienceSourcesItemRequired, total=False):
+    id: str
+    label: str
+    name: str
+
+
+class CreateChatBroadcastBodyAudience(TypedDict, total=False):
+    sources: List[CreateChatBroadcastBodyAudienceSourcesItem]
+    default_country: str
+
+
+class _CreateChatBroadcastBodyRequired(TypedDict):
+    name: str
+    channel: Literal['whatsapp', 'sms']
+
+
+class CreateChatBroadcastBody(_CreateChatBroadcastBodyRequired, total=False):
+    channel_id: Union[int, str]
+    audience: CreateChatBroadcastBodyAudience
+    message: Dict[str, Any]
+    reply_mode: Literal['team', 'agent']
+    reply_window_h: int
+    quiet: Dict[str, Any]
+
+
+class CreateChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
+class GetChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
+class StartChatBroadcastBodyConsent(TypedDict):
+    attested: Literal[True]
+    text: str
+
+
+class _StartChatBroadcastBodyRequired(TypedDict):
+    when: Literal['now', 'at']
+    consent: StartChatBroadcastBodyConsent
+
+
+class StartChatBroadcastBody(_StartChatBroadcastBodyRequired, total=False):
+    scheduled_at: str
+    confirm_count: int
+    version: int
+
+
+class StartChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
+class ResumeChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
+class PauseChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
+class CancelChatBroadcastResponse(TypedDict):
+    broadcast: V1ChatBroadcast
+
+
 class ListChatContactsResponse(TypedDict):
     data: List[V1ChatContact]
     next_cursor: Optional[str]
@@ -7837,6 +7997,7 @@ class _GenerateAssistantBodyRequired(TypedDict):
 class GenerateAssistantBody(_GenerateAssistantBodyRequired, total=False):
     voice: str
     language: str
+    channel: Literal['voice', 'chat']
 
 
 class GenerateAssistantResponse(TypedDict):
@@ -8611,6 +8772,8 @@ class BulkUpdateCrmRecordsBodyChanges(TypedDict, total=False):
     leadStatus: str
     addTags: List[str]
     removeTags: List[str]
+    customFields: Dict[str, Any]
+    branch_id: Optional[str]
 
 
 class _BulkUpdateCrmRecordsBodyRequired(TypedDict):
@@ -10088,6 +10251,44 @@ class VoidInvoiceBody(TypedDict):
 class CreateAgencyClientBody(TypedDict):
     name: str
     owner_email: str
+
+
+class PreviewAgencyClientCloseResponsePlan(TypedDict, total=False):
+    "The client's own paid plan, which is cancelled."
+    name: str
+    status: Optional[str]
+    paid_until: Optional[str]
+
+
+class PreviewAgencyClientCloseResponseWallet(TypedDict, total=False):
+    "Balance left in the closed workspace. It is not refunded."
+    credits: float
+    currency: Optional[str]
+
+
+class PreviewAgencyClientCloseResponse(TypedDict, total=False):
+    object: Literal['agency_client_close_preview']
+    client_id: str
+    name: str
+    reversible: bool
+    blocked: Optional[str]
+    numbers: List[str]
+    plan: Optional[PreviewAgencyClientCloseResponsePlan]
+    running_campaigns: int
+    members: int
+    wallet: Optional[PreviewAgencyClientCloseResponseWallet]
+
+
+class CloseAgencyClientBody(TypedDict):
+    confirm_name: str
+
+
+class CloseAgencyClientResponse(TypedDict, total=False):
+    object: Literal['agency_client']
+    id: str
+    status: Literal['closed']
+    released_numbers: int
+    pending_numbers: int
 
 
 class SuspendAgencyClientBody(TypedDict, total=False):
@@ -11762,6 +11963,79 @@ class RemoveKnowledgeDocumentResponseData(TypedDict):
 class RemoveKnowledgeDocumentResponse(TypedDict):
     success: Literal[True]
     data: RemoveKnowledgeDocumentResponseData
+
+
+class _SearchCallTranscriptsResponseDataItemRequired(TypedDict):
+    call_uuid: str
+    created_at: str
+    snippet: str
+
+
+class SearchCallTranscriptsResponseDataItem(_SearchCallTranscriptsResponseDataItemRequired, total=False):
+    role: Optional[str]
+    seconds: Optional[float]
+
+
+SearchCallTranscriptsResponse = TypedDict('SearchCallTranscriptsResponse', {'success': 'bool', 'data': 'List[SearchCallTranscriptsResponseDataItem]', 'total': 'int', 'limit': 'int', 'offset': 'int', 'from': 'str', 'to': 'str'}, total=False)
+
+
+class _CreateExportBodyRequired(TypedDict):
+    type: Literal['calls', 'contacts']
+
+
+class CreateExportBody(_CreateExportBodyRequired, total=False):
+    format: Literal['csv', 'jsonl']
+    include_transcripts: bool
+    filters: Dict[str, str]
+
+
+class _CreateExportResponseDataRequired(TypedDict):
+    id: str
+    type: Literal['calls', 'contacts']
+    format: Literal['csv', 'jsonl']
+    status: Literal['queued', 'running', 'completed', 'failed']
+    rows: int
+
+
+class CreateExportResponseData(_CreateExportResponseDataRequired, total=False):
+    error: Optional[str]
+    created_at: str
+    expires_at: Optional[str]
+
+
+class CreateExportResponse(TypedDict):
+    success: bool
+    data: CreateExportResponseData
+
+
+class _GetExportResponseDataRequired(TypedDict):
+    id: str
+    type: Literal['calls', 'contacts']
+    format: Literal['csv', 'jsonl']
+    status: Literal['queued', 'running', 'completed', 'failed']
+    rows: int
+
+
+class GetExportResponseData(_GetExportResponseDataRequired, total=False):
+    error: Optional[str]
+    created_at: str
+    expires_at: Optional[str]
+
+
+class GetExportResponse(TypedDict):
+    success: bool
+    data: GetExportResponseData
+
+
+class GetExportLinkResponseData(TypedDict):
+    url: str
+    expires_at: str
+    rows: int
+
+
+class GetExportLinkResponse(TypedDict):
+    success: bool
+    data: GetExportLinkResponseData
 
 
 CrmCaseRef = Optional[CrmCaseRef2]

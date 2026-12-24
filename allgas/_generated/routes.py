@@ -7,6 +7,8 @@ from typing import FrozenSet, Tuple
 #: the first answer. Other routes ignore the header.
 IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
     'post /calls',
+    'post /calls/{call_uuid}/hangup',
+    'post /calls/{call_uuid}/transfer',
     'post /assistants',
     'patch /assistants/{assistant_id}',
     'delete /assistants/{assistant_id}',
@@ -51,6 +53,11 @@ IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
     'post /chat/conversations/{id}/take_over',
     'post /chat/conversations/{id}/notes',
     'put /chat/conversations/{id}/labels',
+    'post /chat/broadcasts',
+    'post /chat/broadcasts/{id}/start',
+    'post /chat/broadcasts/{id}/resume',
+    'post /chat/broadcasts/{id}/pause',
+    'post /chat/broadcasts/{id}/cancel',
     'patch /chat/contacts/{id}',
     'post /webhook_endpoints',
     'patch /webhook_endpoints/{id}',
@@ -122,6 +129,7 @@ IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
     'post /invoices/{invoice_id}/send',
     'post /invoices/{invoice_id}/void',
     'post /agency/clients',
+    'post /agency/clients/{client_id}/close',
     'post /agency/clients/{client_id}/suspend',
     'post /agency/clients/{client_id}/resume',
     'put /agency/clients/{client_id}/limits',
@@ -201,11 +209,14 @@ IDEMPOTENT_WRITE_ROUTES: Tuple[str, ...] = (
     'post /audiences/{audience_id}/unarchive',
     'patch /assistants/{assistant_id}/knowledge/{doc_id}',
     'delete /assistants/{assistant_id}/knowledge/{doc_id}',
+    'post /exports',
 )
 
 #: The ones that get an automatic Idempotency-Key (when auto_idempotency is on).
 AUTO_IDEMPOTENCY_ROUTES: FrozenSet[str] = frozenset((
     'post /calls',
+    'post /calls/{call_uuid}/hangup',
+    'post /calls/{call_uuid}/transfer',
     'post /assistants',
     'patch /assistants/{assistant_id}',
     'delete /assistants/{assistant_id}',
@@ -247,6 +258,11 @@ AUTO_IDEMPOTENCY_ROUTES: FrozenSet[str] = frozenset((
     'post /chat/conversations/{id}/hand_back',
     'post /chat/conversations/{id}/take_over',
     'post /chat/conversations/{id}/notes',
+    'post /chat/broadcasts',
+    'post /chat/broadcasts/{id}/start',
+    'post /chat/broadcasts/{id}/resume',
+    'post /chat/broadcasts/{id}/pause',
+    'post /chat/broadcasts/{id}/cancel',
     'patch /chat/contacts/{id}',
     'post /webhook_endpoints',
     'patch /webhook_endpoints/{id}',
@@ -312,6 +328,7 @@ AUTO_IDEMPOTENCY_ROUTES: FrozenSet[str] = frozenset((
     'post /invoices/{invoice_id}/send',
     'post /invoices/{invoice_id}/void',
     'post /agency/clients',
+    'post /agency/clients/{client_id}/close',
     'post /agency/clients/{client_id}/suspend',
     'post /agency/clients/{client_id}/resume',
     'patch /agency/clients/{client_id}/limits',
@@ -376,6 +393,7 @@ AUTO_IDEMPOTENCY_ROUTES: FrozenSet[str] = frozenset((
     'post /audiences/{audience_id}/unarchive',
     'patch /assistants/{assistant_id}/knowledge/{doc_id}',
     'delete /assistants/{assistant_id}/knowledge/{doc_id}',
+    'post /exports',
 ))
 
 #: Routes that answer with a redirect to a signed link. The client returns the link and does not follow it.

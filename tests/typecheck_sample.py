@@ -66,6 +66,8 @@ def sync_checks(client: Allgas) -> None:
     got = client.request("get", "/calls/{call_uuid}", path_params={"call_uuid": "x"})
     assert_type(got, RetrieveCallResponse)
 
+    client.assistants.add_knowledge_base_document("a", {"name": "Refund policy"}, files={"file": b"x"})
+
     client.calls.create()  # type: ignore[call-arg]
     client.calls.create({"agent_id": "f"})  # type: ignore[typeddict-item]
     client.calls.list(limit="ten")  # type: ignore[arg-type]

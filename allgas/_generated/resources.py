@@ -84,6 +84,89 @@ class Calls(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    def hang_up(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.HangUpCallResponse:
+        """Hang up a live call.
+
+        ``POST /calls/{call_uuid}/hangup`` (hangUpCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/calls/{call_uuid}/hangup',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def transfer(self, call_uuid: str, body: t.TransferCallBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.TransferCallResponse, PendingApproval]:
+        """Transfer a live call.
+
+        ``POST /calls/{call_uuid}/transfer`` (transferCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/calls/{call_uuid}/transfer',
+            path_params={'call_uuid': call_uuid}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def listen_to(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListenToCallResponse:
+        """Listen to a live call.
+
+        ``POST /calls/{call_uuid}/listen`` (listenToCall).
+        """
+        return self._do(
+            'post', '/calls/{call_uuid}/listen',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def search_transcripts(self, *, text: str, speaker: Optional[Literal['agent', 'user']] = None, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, phone_number: Optional[str] = None, to_number: Optional[str] = None, from_number: Optional[str] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchCallTranscriptsResponse:
+        """Search call transcripts.
+
+        ``GET /calls/search`` (searchCallTranscripts).
+        """
+        return self._do(
+            'get', '/calls/search',
+            path_params={}, query={'text': text, 'speaker': speaker, 'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'phone_number': phone_number, 'to_number': to_number, 'from_number': from_number, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_export(self, body: t.CreateExportBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateExportResponse:
+        """Export calls or contacts.
+
+        ``POST /exports`` (createExport).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/exports',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_export(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetExportResponse:
+        """Retrieve an export.
+
+        ``GET /exports/{id}`` (getExport).
+        """
+        return self._do(
+            'get', '/exports/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_export_link(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetExportLinkResponse:
+        """Get an export's download link.
+
+        ``GET /exports/{id}/link`` (getExportLink).
+        """
+        return self._do(
+            'get', '/exports/{id}/link',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
 
 
 class Assistants(Resource):
@@ -171,7 +254,7 @@ class Assistants(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
+    def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2], t.AddKnowledgeBaseDocumentFormBody]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
         """Add a knowledge base document.
 
         ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
@@ -371,25 +454,25 @@ class Assistants(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
+    def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, tz: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
         """An agent's call stats.
 
         ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
         return self._do(
             'get', '/assistants/{assistant_id}/stats',
-            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to, 'tz': tz, 'direction': direction},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
+    def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, tz: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
         """Summarize an agent's call outcomes.
 
         ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
         return self._do(
             'get', '/assistants/{assistant_id}/outcomes',
-            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to, 'tz': tz, 'direction': direction},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -553,7 +636,7 @@ class PhoneNumbers(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def search_available(self, *, country: str, search: Optional[str] = None, provider: Optional[Literal['plivo', 'twilio', 'exotel']] = None, type: Optional[Literal['local', 'toll_free', 'mobile']] = None, region: Optional[str] = None, contains: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchAvailablePhoneNumbersResponse:
+    def search_available(self, *, country: str, search: Optional[str] = None, provider: Optional[Literal['plivo', 'twilio', 'exotel']] = None, type: Optional[Literal['local']] = None, region: Optional[str] = None, contains: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchAvailablePhoneNumbersResponse:
         """Search available numbers.
 
         ``GET /phone_numbers/available`` (searchAvailablePhoneNumbers).
@@ -799,12 +882,11 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def stop(self, id: str, body: Optional[t.StopDeploymentBody] = None, *, stop_mode: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopDeploymentResponse, PendingApproval]:
+    def stop(self, id: str, body: Optional[t.StopDeploymentBody] = None, *, stop_mode: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopDeploymentResponse:
         """Stop an outbound deployment.
 
         ``POST /deployments/{id}/stop`` (stopDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/deployments/{id}/stop',
@@ -827,12 +909,11 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def stop_inbound(self, agent_id: str, body: Optional[t.StopInboundDeploymentBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopInboundDeploymentResponse, PendingApproval]:
+    def stop_inbound(self, agent_id: str, body: Optional[t.StopInboundDeploymentBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
         """Stop an inbound deployment.
 
         ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/deployments/inbound/{agent_id}/stop',
@@ -866,12 +947,11 @@ class Deployments(Resource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    def pause(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.PauseDeploymentResponse, PendingApproval]:
+    def pause(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PauseDeploymentResponse:
         """Pause a campaign.
 
         ``POST /deployments/{id}/pause`` (pauseDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return self._do(
             'post', '/deployments/{id}/pause',
@@ -1687,6 +1767,101 @@ class Chat(Resource):
         return self._do(
             'get', '/chat/templates',
             path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_broadcasts(self, *, status: Optional[str] = None, q: Optional[str] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListChatBroadcastsResponse:
+        """List broadcasts.
+
+        ``GET /chat/broadcasts`` (listChatBroadcasts).
+        """
+        return self._do(
+            'get', '/chat/broadcasts',
+            path_params={}, query={'status': status, 'q': q, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_broadcasts(self, *, status: Optional[str] = None, q: Optional[str] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> SyncPaginator[t.V1ChatBroadcast]:
+        """Every item of listChatBroadcasts, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/chat/broadcasts', cursor_strategy('data'),
+            path_params={}, query={'status': status, 'q': q, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def create_broadcast(self, body: t.CreateChatBroadcastBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateChatBroadcastResponse:
+        """Create a draft broadcast.
+
+        ``POST /chat/broadcasts`` (createChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/chat/broadcasts',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def get_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetChatBroadcastResponse:
+        """Get a broadcast.
+
+        ``GET /chat/broadcasts/{id}`` (getChatBroadcast).
+        """
+        return self._do(
+            'get', '/chat/broadcasts/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def start_broadcast(self, id: str, body: t.StartChatBroadcastBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StartChatBroadcastResponse, PendingApproval]:
+        """Send a broadcast.
+
+        ``POST /chat/broadcasts/{id}/start`` (startChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/chat/broadcasts/{id}/start',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def resume_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ResumeChatBroadcastResponse, PendingApproval]:
+        """Resume a broadcast.
+
+        ``POST /chat/broadcasts/{id}/resume`` (resumeChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/chat/broadcasts/{id}/resume',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def pause_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PauseChatBroadcastResponse:
+        """Pause a broadcast.
+
+        ``POST /chat/broadcasts/{id}/pause`` (pauseChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/chat/broadcasts/{id}/pause',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def cancel_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CancelChatBroadcastResponse:
+        """Cancel a broadcast.
+
+        ``POST /chat/broadcasts/{id}/cancel`` (cancelChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return self._do(
+            'post', '/chat/broadcasts/{id}/cancel',
+            path_params={'id': id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -3291,6 +3466,31 @@ class Agency(Resource):
         return self._do(
             'get', '/agency/clients/{client_id}',
             path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def preview_client_close(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PreviewAgencyClientCloseResponse:
+        """Preview closing an agency client.
+
+        ``GET /agency/clients/{client_id}/close`` (previewAgencyClientClose).
+        """
+        return self._do(
+            'get', '/agency/clients/{client_id}/close',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def close_client(self, client_id: str, body: t.CloseAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CloseAgencyClientResponse, PendingApproval]:
+        """Close an agency client.
+
+        ``POST /agency/clients/{client_id}/close`` (closeAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return self._do(
+            'post', '/agency/clients/{client_id}/close',
+            path_params={'client_id': client_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -5206,6 +5406,89 @@ class AsyncCalls(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
+    async def hang_up(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.HangUpCallResponse:
+        """Hang up a live call.
+
+        ``POST /calls/{call_uuid}/hangup`` (hangUpCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/calls/{call_uuid}/hangup',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def transfer(self, call_uuid: str, body: t.TransferCallBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.TransferCallResponse, PendingApproval]:
+        """Transfer a live call.
+
+        ``POST /calls/{call_uuid}/transfer`` (transferCall).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/calls/{call_uuid}/transfer',
+            path_params={'call_uuid': call_uuid}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def listen_to(self, call_uuid: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListenToCallResponse:
+        """Listen to a live call.
+
+        ``POST /calls/{call_uuid}/listen`` (listenToCall).
+        """
+        return await self._do(
+            'post', '/calls/{call_uuid}/listen',
+            path_params={'call_uuid': call_uuid}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def search_transcripts(self, *, text: str, speaker: Optional[Literal['agent', 'user']] = None, deployment_id: Optional[str] = None, agent_id: Optional[str] = None, status: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, phone_number: Optional[str] = None, to_number: Optional[str] = None, from_number: Optional[str] = None, from_: Optional[str] = None, to: Optional[str] = None, limit: Optional[int] = None, offset: Optional[int] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchCallTranscriptsResponse:
+        """Search call transcripts.
+
+        ``GET /calls/search`` (searchCallTranscripts).
+        """
+        return await self._do(
+            'get', '/calls/search',
+            path_params={}, query={'text': text, 'speaker': speaker, 'deployment_id': deployment_id, 'agent_id': agent_id, 'status': status, 'direction': direction, 'phone_number': phone_number, 'to_number': to_number, 'from_number': from_number, 'from': from_, 'to': to, 'limit': limit, 'offset': offset},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_export(self, body: t.CreateExportBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateExportResponse:
+        """Export calls or contacts.
+
+        ``POST /exports`` (createExport).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/exports',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_export(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetExportResponse:
+        """Retrieve an export.
+
+        ``GET /exports/{id}`` (getExport).
+        """
+        return await self._do(
+            'get', '/exports/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_export_link(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetExportLinkResponse:
+        """Get an export's download link.
+
+        ``GET /exports/{id}/link`` (getExportLink).
+        """
+        return await self._do(
+            'get', '/exports/{id}/link',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
 
 
 class AsyncAssistants(AsyncResource):
@@ -5293,7 +5576,7 @@ class AsyncAssistants(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
+    async def add_knowledge_base_document(self, assistant_id: str, body: Optional[Union[Union[t.AddKnowledgeBaseDocumentBody1, t.AddKnowledgeBaseDocumentBody2], t.AddKnowledgeBaseDocumentFormBody]] = None, *, files: Optional[Mapping[str, Any]] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.AddKnowledgeBaseDocumentResponse, PendingApproval]:
         """Add a knowledge base document.
 
         ``POST /assistants/{assistant_id}/knowledge_base`` (addKnowledgeBaseDocument).
@@ -5493,25 +5776,25 @@ class AsyncAssistants(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
+    async def get_stats(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, tz: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantStatsResponse:
         """An agent's call stats.
 
         ``GET /assistants/{assistant_id}/stats`` (getAssistantStats).
         """
         return await self._do(
             'get', '/assistants/{assistant_id}/stats',
-            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to, 'tz': tz, 'direction': direction},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
+    async def get_outcomes(self, assistant_id: str, *, from_: Optional[str] = None, to: Optional[str] = None, tz: Optional[str] = None, direction: Optional[Literal['inbound', 'outbound']] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetAssistantOutcomesResponse:
         """Summarize an agent's call outcomes.
 
         ``GET /assistants/{assistant_id}/outcomes`` (getAssistantOutcomes).
         """
         return await self._do(
             'get', '/assistants/{assistant_id}/outcomes',
-            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to},
+            path_params={'assistant_id': assistant_id}, query={'from': from_, 'to': to, 'tz': tz, 'direction': direction},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -5675,7 +5958,7 @@ class AsyncPhoneNumbers(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def search_available(self, *, country: str, search: Optional[str] = None, provider: Optional[Literal['plivo', 'twilio', 'exotel']] = None, type: Optional[Literal['local', 'toll_free', 'mobile']] = None, region: Optional[str] = None, contains: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchAvailablePhoneNumbersResponse:
+    async def search_available(self, *, country: str, search: Optional[str] = None, provider: Optional[Literal['plivo', 'twilio', 'exotel']] = None, type: Optional[Literal['local']] = None, region: Optional[str] = None, contains: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.SearchAvailablePhoneNumbersResponse:
         """Search available numbers.
 
         ``GET /phone_numbers/available`` (searchAvailablePhoneNumbers).
@@ -5921,12 +6204,11 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def stop(self, id: str, body: Optional[t.StopDeploymentBody] = None, *, stop_mode: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopDeploymentResponse, PendingApproval]:
+    async def stop(self, id: str, body: Optional[t.StopDeploymentBody] = None, *, stop_mode: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopDeploymentResponse:
         """Stop an outbound deployment.
 
         ``POST /deployments/{id}/stop`` (stopDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/deployments/{id}/stop',
@@ -5949,12 +6231,11 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def stop_inbound(self, agent_id: str, body: Optional[t.StopInboundDeploymentBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StopInboundDeploymentResponse, PendingApproval]:
+    async def stop_inbound(self, agent_id: str, body: Optional[t.StopInboundDeploymentBody] = None, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.StopInboundDeploymentResponse:
         """Stop an inbound deployment.
 
         ``POST /deployments/inbound/{agent_id}/stop`` (stopInboundDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/deployments/inbound/{agent_id}/stop',
@@ -5988,12 +6269,11 @@ class AsyncDeployments(AsyncResource):
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
-    async def pause(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.PauseDeploymentResponse, PendingApproval]:
+    async def pause(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PauseDeploymentResponse:
         """Pause a campaign.
 
         ``POST /deployments/{id}/pause`` (pauseDeployment).
         Gets an automatic Idempotency-Key, so it is safe to retry.
-        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
         """
         return await self._do(
             'post', '/deployments/{id}/pause',
@@ -6809,6 +7089,101 @@ class AsyncChat(AsyncResource):
         return await self._do(
             'get', '/chat/templates',
             path_params={}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def list_broadcasts(self, *, status: Optional[str] = None, q: Optional[str] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.ListChatBroadcastsResponse:
+        """List broadcasts.
+
+        ``GET /chat/broadcasts`` (listChatBroadcasts).
+        """
+        return await self._do(
+            'get', '/chat/broadcasts',
+            path_params={}, query={'status': status, 'q': q, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    def list_all_broadcasts(self, *, status: Optional[str] = None, q: Optional[str] = None, cursor: Optional[str] = None, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> AsyncPaginator[t.V1ChatBroadcast]:
+        """Every item of listChatBroadcasts, fetching pages as you iterate (cursor pagination).
+        """
+        return self._pager(
+            '/chat/broadcasts', cursor_strategy('data'),
+            path_params={}, query={'status': status, 'q': q, 'cursor': cursor},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def create_broadcast(self, body: t.CreateChatBroadcastBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CreateChatBroadcastResponse:
+        """Create a draft broadcast.
+
+        ``POST /chat/broadcasts`` (createChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/chat/broadcasts',
+            path_params={}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def get_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.GetChatBroadcastResponse:
+        """Get a broadcast.
+
+        ``GET /chat/broadcasts/{id}`` (getChatBroadcast).
+        """
+        return await self._do(
+            'get', '/chat/broadcasts/{id}',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def start_broadcast(self, id: str, body: t.StartChatBroadcastBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.StartChatBroadcastResponse, PendingApproval]:
+        """Send a broadcast.
+
+        ``POST /chat/broadcasts/{id}/start`` (startChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/chat/broadcasts/{id}/start',
+            path_params={'id': id}, query={},
+            body=body,
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def resume_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.ResumeChatBroadcastResponse, PendingApproval]:
+        """Resume a broadcast.
+
+        ``POST /chat/broadcasts/{id}/resume`` (resumeChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/chat/broadcasts/{id}/resume',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def pause_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PauseChatBroadcastResponse:
+        """Pause a broadcast.
+
+        ``POST /chat/broadcasts/{id}/pause`` (pauseChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/chat/broadcasts/{id}/pause',
+            path_params={'id': id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def cancel_broadcast(self, id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.CancelChatBroadcastResponse:
+        """Cancel a broadcast.
+
+        ``POST /chat/broadcasts/{id}/cancel`` (cancelChatBroadcast).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        """
+        return await self._do(
+            'post', '/chat/broadcasts/{id}/cancel',
+            path_params={'id': id}, query={},
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 
@@ -8413,6 +8788,31 @@ class AsyncAgency(AsyncResource):
         return await self._do(
             'get', '/agency/clients/{client_id}',
             path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def preview_client_close(self, client_id: str, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> t.PreviewAgencyClientCloseResponse:
+        """Preview closing an agency client.
+
+        ``GET /agency/clients/{client_id}/close`` (previewAgencyClientClose).
+        """
+        return await self._do(
+            'get', '/agency/clients/{client_id}/close',
+            path_params={'client_id': client_id}, query={},
+            idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
+        )
+
+    async def close_client(self, client_id: str, body: t.CloseAgencyClientBody, *, idempotency_key: Union[str, bool, None] = None, org: Optional[str] = None, version: Optional[str] = None, max_retries: Optional[int] = None, timeout: Optional[float] = None, extra_headers: Optional[Mapping[str, str]] = None) -> Union[t.CloseAgencyClientResponse, PendingApproval]:
+        """Close an agency client.
+
+        ``POST /agency/clients/{client_id}/close`` (closeAgencyClient).
+        Gets an automatic Idempotency-Key, so it is safe to retry.
+        May answer a PendingApproval (HTTP 202) instead of doing the work; see is_pending_approval().
+        """
+        return await self._do(
+            'post', '/agency/clients/{client_id}/close',
+            path_params={'client_id': client_id}, query={},
+            body=body,
             idempotency_key=idempotency_key, org=org, version=version, max_retries=max_retries, timeout=timeout, extra_headers=extra_headers,
         )
 

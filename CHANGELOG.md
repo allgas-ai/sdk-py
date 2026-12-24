@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-Matches the current API: **377 operations**, up from 332. No client method was removed or renamed, and no positional
+Matches the current API: **393 operations**, up from 332. No client method was removed or renamed, and no positional
 argument moved.
 
 ### Breaks running code
@@ -92,6 +92,13 @@ argument moved.
   `reopen_conversation`, `send_attachment`, `list_notes`, `list_all_notes`, `add_note`, `set_conversation_labels`,
   `list_labels`, `list_templates`.
 - Campaigns: `deployments.pause`, `resume`, `update_schedule`.
+- Live calls: `calls.hang_up`, `transfer` (can answer `PendingApproval`), `listen_to`. `calls.create` takes `from_number`.
+- `calls.search_transcripts`, and files of many calls or contacts: `calls.create_export`, `get_export`,
+  `get_export_link`.
+- Broadcasts: `chat.list_broadcasts`, `list_all_broadcasts`, `get_broadcast`, `create_broadcast`, `start_broadcast` and
+  `resume_broadcast` (both wait for approval), `pause_broadcast`, `cancel_broadcast`.
+- `agency.preview_client_close` and `close_client` (always waits for approval; closing cannot be undone).
+- `assistants.create` and `generate` take `channel: "chat"`.
 - Agent versions: `assistants.list_versions`, `get_version`, `diff_version`, `rollback_version`, `unpublish`,
   `rename_knowledge_document`, `remove_knowledge_document`.
 - Invoices: `invoices.create`, `update`, `issue`, `send`, `void`. Invoice lines also carry their kind, catalog item and

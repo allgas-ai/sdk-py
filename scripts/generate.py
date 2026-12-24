@@ -608,6 +608,13 @@ class Op:
             self.body_type = gen.expr(schema, base + "Body", deps)
             if self.body_type in ("Any",):
                 self.body_type = "Dict[str, Any]"
+            # A JSON body or a file upload: with `files=` the body holds the form's other fields.
+            form = content["multipart/form-data"].get("schema", {}) if self.multipart and "application/json" in content else {}
+            fields = {k: v for k, v in form.get("properties", {}).items() if v.get("format") != "binary"}
+            if fields:
+                required = [k for k in form.get("required", []) if k in fields]
+                form_type = gen.expr({"type": "object", "required": required, "properties": fields}, base + "FormBody", deps)
+                self.body_type = f"Union[{self.body_type}, {form_type}]"
             self.body_required = bool(rb.get("required")) and not self.multipart
         resp_types: List[str] = []
         # Same rule as sdk-ts: the spec marks the operation (`x-hold`), or its 202 says so.
